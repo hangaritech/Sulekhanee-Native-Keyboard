@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>Sulekhanee Native Keyboard</title>
+    <welcome file="welcome.txt" mime-type="text/plain"/>
+    <license file="LICENSE" mime-type="text/plain"/>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+    <domains enable_localSystem="true" enable_currentUserHome="false" enable_anywhere="false"/>
+    <choices-outline>
+        <line choice="default">
+            <line choice="org.computeraccess.inputmethod.Sulekhanee.pkg"/>
+        </line>
+    </choices-outline>
+    <choice id="default"/>
+    <choice id="org.computeraccess.inputmethod.Sulekhanee.pkg" visible="false">
+        <pkg-ref id="org.computeraccess.inputmethod.Sulekhanee.pkg"/>
+    </choice>
+    <pkg-ref id="org.computeraccess.inputmethod.Sulekhanee.pkg" version="3.5.3" onConclusion="none">Sulekhanee-component.pkg</pkg-ref>
+</installer-gui-script>

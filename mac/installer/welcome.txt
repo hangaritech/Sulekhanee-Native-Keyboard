@@ -1,0 +1,16 @@
+Sulekhanee Native Keyboard for macOS
+
+Thirteen Indian languages with smart vowel/matra switching, automatic Sanskrit avagraha (ऽ), and customizable My Keys layouts:
+
+  Sanskrit · Kannada · Hindi · Marathi · Konkani
+  Telugu · Tamil · Malayalam · Punjabi · Gujarati
+  Bengali · Assamese · Odia
+
+Credits:
+  Developer (Windows, main author): Dr. Narayan Raikar
+  Converted to Mac by: Dr. Gopalakrishna Hangari
+
+After installation:
+1. Open System Settings -> Keyboard -> Input Sources -> Edit...
+2. Click '+' and search "Sulekhanee" to add your languages.
+3. Switch keyboards from the menu bar Input menu (or Control+Space / Globe key).

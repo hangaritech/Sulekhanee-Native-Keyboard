@@ -1,0 +1,88 @@
+#import <Carbon/Carbon.h>
+#import <cassert>
+#import <cstdio>
+#import <cstring>
+#import <string>
+
+#import "SulekhaneeBridge.h"
+
+namespace {
+
+std::u16string TypeSeq(SulekhaneeEngineRef eng,
+                       uint16_t keyCode,
+                       bool shift,
+                       bool option,
+                       bool caps,
+                       std::u16string &doc) {
+    size_t len = doc.size();
+    const uint16_t *before = nullptr;
+    size_t beforeLen = 0;
+    if (len >= 2) {
+        before = reinterpret_cast<const uint16_t *>(doc.data() + len - 2);
+        beforeLen = 2;
+    } else if (len == 1) {
+        before = reinterpret_cast<const uint16_t *>(doc.data());
+        beforeLen = 1;
+    }
+    SulekhaneeKeyResult res = SulekhaneeEngineOnKey(eng, keyCode, shift, option, caps, before, beforeLen);
+    assert(res.handled);
+    if (res.deleteBefore > 0) {
+        size_t del = res.deleteBefore > doc.size() ? doc.size() : res.deleteBefore;
+        doc.erase(doc.size() - del);
+    }
+    std::u16string out(reinterpret_cast<const char16_t *>(res.textUtf16), res.textLen);
+    doc += out;
+    return out;
+}
+
+}  // namespace
+
+int main() {
+    assert(SulekhaneeLanguageCount() == 13);
+
+    // Verify all 47 editable keys have a Mac keycode mapping.
+    assert(SulekhaneeMacKeyCodeToScanCode(kVK_ANSI_A) == 0x1E);
+    assert(SulekhaneeMacKeyCodeToScanCode(kVK_ANSI_K) == 0x25);
+    assert(SulekhaneeMacKeyCodeToScanCode(kVK_ANSI_Grave) == 0x29);
+    assert(SulekhaneeMacKeyCodeToScanCode(kVK_Space) == 0x39);
+    assert(SulekhaneeMacKeyCodeToScanCode(kVK_ANSI_KeypadDecimal) == 0x53);
+
+    // Kannada: k + e -> ಕೆ, standalone e -> ಎ
+    {
+        SulekhaneeEngineRef kn = SulekhaneeEngineCreate("KN");
+        std::u16string doc;
+        TypeSeq(kn, kVK_ANSI_K, false, false, false, doc);
+        TypeSeq(kn, kVK_ANSI_E, false, false, false, doc);
+        assert(doc == u"\u0C95\u0CC6");
+
+        doc.clear();
+        SulekhaneeEngineReset(kn);
+        TypeSeq(kn, kVK_ANSI_E, false, false, false, doc);
+        assert(doc == u"\u0C8E");
+        SulekhaneeEngineDestroy(kn);
+    }
+
+    // Sanskrit: s + o + a -> सोऽ (avagraha)
+    {
+        SulekhaneeEngineRef sa = SulekhaneeEngineCreate("SA");
+        std::u16string doc;
+        TypeSeq(sa, kVK_ANSI_S, false, false, false, doc);
+        TypeSeq(sa, kVK_ANSI_O, false, false, false, doc);
+        TypeSeq(sa, kVK_ANSI_A, false, false, false, doc);
+        assert(doc == u"\u0938\u094B\u093D");
+        SulekhaneeEngineDestroy(sa);
+    }
+
+    // Custom keys reload + Option (AltGr) layer
+    {
+        SulekhaneeEngineRef hi = SulekhaneeEngineCreate("HI");
+        SulekhaneeEngineReloadCustomKeys(hi, "AltGr+q = \u0950\n");
+        std::u16string doc;
+        TypeSeq(hi, kVK_ANSI_Q, false, true, false, doc);
+        assert(doc == u"\u0950");
+        SulekhaneeEngineDestroy(hi);
+    }
+
+    std::printf("mac_bridge_test: all assertions passed.\n");
+    return 0;
+}

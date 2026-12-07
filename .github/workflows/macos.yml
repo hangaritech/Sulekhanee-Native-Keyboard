@@ -1,0 +1,49 @@
+name: macOS Build & Package
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'V*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build universal Sulekhanee.app & run bridge tests
+        run: ./mac/build.sh
+
+      - name: Run C++ engine unit tests
+        run: |
+          clang++ -std=c++17 -Wall -Wextra -O1 -Isrc/engine -Igenerated tests/engine_test.cpp src/engine/engine.cpp src/engine/customkeys.cpp -o build/engine_test
+          ./build/engine_test
+
+      - name: Build .pkg and .dmg installers
+        run: ./mac/package.sh
+
+      - name: Upload macOS installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sulekhanee-macOS
+          path: |
+            build/mac/Sulekhanee-*-macOS.pkg
+            build/mac/Sulekhanee-*-macOS.dmg
+
+      - name: Attach installers to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/V')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            build/mac/Sulekhanee-*-macOS.pkg
+            build/mac/Sulekhanee-*-macOS.dmg
