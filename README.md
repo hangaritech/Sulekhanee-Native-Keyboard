@@ -30,16 +30,35 @@ composition windows, no pop-up word lists: you simply type and the right letter 
   the switching keys, the keyboards in the list, per-app keyboards and more.
 - Screen readers such as NVDA announce the typed letters too.
 
-## Install
+## Install (Windows)
 Download `SulekhaneeNativeKeyboard-Setup-<version>.exe` from the
 [releases](../../releases), run it, tick your languages. See the
 [user manual](docs/USER_MANUAL.html).
 
+## Install (macOS)
+1. **Single-click installer:** Download `Sulekhanee-<version>-macOS.pkg` (or `.dmg`) from the
+   [releases](../../releases) and double-click it to install.
+   *(If macOS Gatekeeper blocks an unsigned package, Control-click → **Open** → **Open**.)*
+2. **Or one-line Terminal install:**
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/hangaritech/Sulekhanee/main/mac/quick_install.sh | bash
+   ```
+3. Open **System Settings → Keyboard → Input Sources → Edit… → `+`**, search **Sulekhanee**,
+   and add your languages. Switch keyboards via the menu bar Input menu (or <kbd>Ctrl+Space</kbd> / <kbd>Globe</kbd>).
+4. See [mac/README.md](mac/README.md) and the [macOS keyboard layout images](mac/docs/layouts/).
+
 ## Build
-See [docs/BUILD.md](docs/BUILD.md). In short: MSYS2 with 64- and 32-bit MinGW GCC,
-Python 3 and NSIS 3, then `build_all.cmd`.
+- **Windows:** See [docs/BUILD.md](docs/BUILD.md). In short: MSYS2 with 64- and 32-bit MinGW GCC,
+  Python 3 and NSIS 3, then `build_all.cmd`.
+- **macOS:** Requires Xcode Command Line Tools (`xcode-select --install`) and Python 3, then
+  `./mac/build.sh` and `./mac/package.sh` (universal `arm64` + `x86_64` `.app`, `.pkg`, and `.dmg`).
+
+## Credits
+- **Developer (Windows, main author):** Dr. Narayan Raikar
+- **Converted to macOS by:** Dr. Gopalakrishna Hangari
 
 ## Documents
+- [macOS installation & guide](mac/README.md) and [macOS keyboard layout images](mac/docs/layouts/)
 - [User manual](docs/USER_MANUAL.html)
 - [Keys of every keyboard](docs/KEYBOARDS.html)
 - [Build instructions](docs/BUILD.md)
