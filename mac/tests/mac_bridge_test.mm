@@ -73,6 +73,40 @@ int main() {
         SulekhaneeEngineDestroy(sa);
     }
 
+    // Sanskrit and Hindi: . types danda, and a second . right after it turns it into a
+    // double danda (D32): the key removes one character before the caret.
+    for (const char *id : {"SA", "HI"}) {
+        SulekhaneeEngineRef eng = SulekhaneeEngineCreate(id);
+        std::u16string doc;
+        TypeSeq(eng, kVK_ANSI_K, false, false, false, doc);
+        TypeSeq(eng, kVK_ANSI_Period, false, false, false, doc);
+        assert(doc == u"\u0915\u0964");
+        TypeSeq(eng, kVK_ANSI_Period, false, false, false, doc);
+        assert(doc == u"\u0915\u0965");
+        SulekhaneeEngineDestroy(eng);
+    }
+
+    // Sanskrit: avagraha also after the sign of aa (D33): k + Shift+a + a -> काऽ
+    {
+        SulekhaneeEngineRef sa = SulekhaneeEngineCreate("SA");
+        std::u16string doc;
+        TypeSeq(sa, kVK_ANSI_K, false, false, false, doc);
+        TypeSeq(sa, kVK_ANSI_A, true, false, false, doc);
+        TypeSeq(sa, kVK_ANSI_A, false, false, false, doc);
+        assert(doc == u"\u0915\u093E\u093D");
+        SulekhaneeEngineDestroy(sa);
+    }
+
+    // Kannada: curly quotes, and the plain ones on Caps Lock (D33)
+    {
+        SulekhaneeEngineRef kn = SulekhaneeEngineCreate("KN");
+        std::u16string doc;
+        TypeSeq(kn, kVK_ANSI_Quote, true, false, false, doc);
+        TypeSeq(kn, kVK_ANSI_Quote, false, false, true, doc);
+        assert(doc == u"\u201D'");
+        SulekhaneeEngineDestroy(kn);
+    }
+
     // Custom keys reload + Option (AltGr) layer
     {
         SulekhaneeEngineRef hi = SulekhaneeEngineCreate("HI");

@@ -10,7 +10,7 @@ Sanskrit · Kannada · Hindi · Marathi · Konkani · Telugu · Tamil · Malayal
 
 ## Easy Install (Single-Click)
 
-1. Download **`Sulekhanee-3.5.3-macOS.pkg`** (or `.dmg`) from **GitHub Releases**.
+1. Download **`Sulekhanee-3.7.1-macOS.pkg`** (or `.dmg`) from **GitHub Releases**.
 2. Double-click the `.pkg` file and follow the installer.
    - If macOS Gatekeeper says it cannot be verified: **Control-click (Right-click)** the `.pkg` → **Open** → **Open** (or go to **System Settings → Privacy & Security → Open Anyway**).
 3. Open **System Settings → Keyboard → Input Sources → Edit… → `+`**, search **Sulekhanee**, and add your languages.
