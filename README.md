@@ -3,21 +3,17 @@
 Sulekhanee is a free set of keyboards for typing Indian languages on Windows 10 and 11, and on
 macOS 12 or later. One key types both forms of a vowel, so there is less to learn and typing
 stays simple. It is made for everyone who writes Indian languages, works with screen readers
-such as NVDA, and is especially comfortable for typing Sanskrit.
+such as NVDA and VoiceOver, and is especially comfortable for typing Sanskrit.
+
+**The macOS version was made by Dr. Gopalakrishna Hangari**, with the Windows version of
+Sulekhanee by Dr. Narayan Raikar as the reference. This repository is the home of the macOS
+version.
 
 It has keyboards for thirteen languages: Sanskrit (संस्कृतम्), Kannada (ಕನ್ನಡ), Hindi (हिन्दी),
 Marathi (मराठी), Konkani (कोंकणी), Telugu (తెలుగు), Tamil (தமிழ்), Malayalam (മലയാളം),
 Punjabi (ਪੰਜਾਬੀ), Gujarati (ગુજરાતી), Bengali (বাংলা), Assamese (অসমীয়া) and Odia (ଓଡ଼ିଆ).
 
 ## Getting started
-
-### Windows
-
-1. Download `SulekhaneeNativeKeyboard-Setup-<version>.exe` from the
-   [latest release](../../releases/latest) and run it.
-2. Tick the languages you want, then the keyboards that Alt+Shift should switch to.
-3. In any program, press Alt+Shift or Win+Space to choose a Sulekhanee keyboard, and type.
-   If the keyboard does not appear, sign out of Windows and sign in again.
 
 ### macOS
 
@@ -32,8 +28,18 @@ Punjabi (ਪੰਜਾਬੀ), Gujarati (ગુજરાતી), Bengali (বা�
    and add your languages. Switch keyboards from the Input menu in the menu bar, or with
    `Control+Space` or the `Globe` key.
 
+The installer also puts **Sulekhanee Editor** in Applications.
+
 The [macOS guide](mac/README.md) has more, and there are
 [pictures of the keyboard of every language](mac/docs/layouts/).
+
+### Windows
+
+1. Download `SulekhaneeNativeKeyboard-Setup-<version>.exe` from the
+   [latest release](../../releases/latest) and run it.
+2. Tick the languages you want, then the keyboards that Alt+Shift should switch to.
+3. In any program, press Alt+Shift or Win+Space to choose a Sulekhanee keyboard, and type.
+   If the keyboard does not appear, sign out of Windows and sign in again.
 
 ### Typing
 
@@ -48,9 +54,9 @@ To remove Sulekhanee, uninstall it in Windows Settings, under Installed apps.
 
 ## What it can do
 
-The typing rule and the keys are the same on Windows and macOS. The settings program and the
-editor described here are for Windows; on macOS you change keys with **My Keys** in the Input
-menu.
+The typing rule, the keys and the editor are the same on macOS and Windows. Where this list
+speaks of Sulekhanee Settings, which is a Windows program, use **My Keys** in the Input menu on
+macOS; the languages and the switching shortcut are set in macOS' own System Settings.
 
 - **Works where you work.** You can type in Word, Chrome, Edge, Notepad and other programs,
   with no pop-up word lists. A few old programs do not support the vowel rule fully; the
@@ -62,10 +68,12 @@ menu.
   installer and settings can be used entirely from the keyboard.
 - **Yours to change.** In Sulekhanee Settings you can change any key, the switching shortcut,
   and the keyboards in your Alt+Shift list.
-- **Has its own editor.** Sulekhanee Editor is a simple text editor in the Start menu. `F12`
-  switches between English and your language, and `Alt+1` to `Alt+0` choose a language
-  directly. It converts text typed in old fonts to Unicode with `Ctrl+Shift+U` (Nudi, Baraha,
-  Kruti Dev, Bamini and Bijoy) and exports to Word with `Ctrl+Shift+E`.
+- **Has its own editor.** Sulekhanee Editor is a simple text editor, in Applications on macOS and in
+  the Start menu on Windows. `Option+1` to `Option+0` (Windows: `Alt+1` to `Alt+0`) choose a
+  language, and `Command+Shift+Space` (Windows: `F12`) switches between English and your
+  language. It converts text typed in old fonts to Unicode with `Command+Shift+U` (Nudi, Baraha,
+  Kruti Dev, Bamini and Bijoy) and exports to Word with `Command+Shift+E`; on Windows use `Ctrl`
+  instead of `Command`.
 
 If something does not work as you expect, or you have an idea, please
 [tell us on the issues page](../../issues).
@@ -113,7 +121,8 @@ file per language, so a layout can be changed without touching the code.
 - `src/engine/` is the typing rule, in plain C++17 without Windows code.
 - `src/tsf/` is the text service, and `src/kbd/` the keyboard layout DLLs.
 - `src/settings/` is Sulekhanee Settings, and `src/editor/` is Sulekhanee Editor.
-- `mac/` is the macOS version (InputMethodKit). It uses the same layouts and `src/engine/`.
+- `mac/` is the macOS version: the input method (InputMethodKit) and Sulekhanee Editor. Both use
+  the same layouts, `src/engine/` and the converters of `src/editor/`.
 - `installer/` is the NSIS installer, `tests/` the tests, and `docs/` the documents.
 
 To build everything you need MSYS2 with 64-bit and 32-bit MinGW GCC, Python 3 and NSIS 3; then
@@ -126,10 +135,10 @@ a language. The reasons behind the layouts are in the
 
 On macOS you need the Xcode Command Line Tools (`xcode-select --install`) and Python 3; then
 run `./mac/build.sh` and `./mac/package.sh`. They build a universal (`arm64` and `x86_64`)
-`.app`, a `.pkg` and a `.dmg`.
+`.app` for the keyboards and one for the editor, a `.pkg` and a `.dmg`.
 
-Credits: Dr. Narayan Raikar is the main author and developer of the Windows version;
-Dr. Gopalakrishna Hangari converted it to macOS.
+Credits: the macOS version was made by Dr. Gopalakrishna Hangari, with the Windows version as
+the reference. Sulekhanee itself and its Windows version are by Dr. Narayan Raikar.
 
 Sulekhanee is free software under the [GNU General Public License v3.0 or later](LICENSE).
 Copyright © Computer Access group. The Nudi and Baraha conversion is based on

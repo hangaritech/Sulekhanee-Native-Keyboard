@@ -107,6 +107,24 @@ int main() {
         SulekhaneeEngineDestroy(kn);
     }
 
+    // The memory of typed text (D37), through the bridge: ಕ, Space, and an app that still
+    // reports the caret from before the Space: e gives the standalone ಎ.
+    {
+        SulekhaneeEngineRef kn = SulekhaneeEngineCreate("KN");
+        SulekhaneeMemoryRef mem = SulekhaneeMemoryCreate();
+        const uint16_t ka = 0x0C95;
+        SulekhaneeMemoryTyped(mem, 0, 0, nullptr, 0, 0, &ka, 1, 1.0);
+        SulekhaneeMemoryBoundary(mem, 1, 1.1);
+        SulekhaneeContext c = SulekhaneeMemoryContext(mem, 1, 1.2);
+        assert(c.fromMemory && c.caret == 2);
+        SulekhaneeKeyResult r = SulekhaneeEngineOnKey(kn, kVK_ANSI_E, false, false, false, c.beforeUtf16, c.beforeLen);
+        assert(r.handled && r.textLen == 1 && r.textUtf16[0] == 0x0C8E);
+        SulekhaneeMemoryClear(mem);
+        assert(!SulekhaneeMemoryContext(mem, 1, 1.2).fromMemory);
+        SulekhaneeMemoryDestroy(mem);
+        SulekhaneeEngineDestroy(kn);
+    }
+
     // Custom keys reload + Option (AltGr) layer
     {
         SulekhaneeEngineRef hi = SulekhaneeEngineCreate("HI");

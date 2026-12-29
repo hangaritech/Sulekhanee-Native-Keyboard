@@ -15,6 +15,12 @@ All notable changes to Sulekhanee Native Keyboard. Decisions D1-D37 are in
   vowel typed right after Space, Enter or Tab could come out as a matra (ಕ ೇ instead of
   ಕ ಏ), depending on typing speed. These apps update their text a moment later; the
   keyboard now remembers that a word ended instead of asking the app (D37).
+### macOS
+- The macOS version has the keys of 3.5.4 to 3.7.1 (D29 to D33), and new pictures of the keyboards.
+- A vowel typed right after Space, Return or Tab is the standalone vowel also in apps that
+  update their text late, such as Chrome (D37). In apps that do not say where the caret is,
+  pressing . twice types ।। and no longer ।॥.
+- **Sulekhanee Editor** for macOS (D34, D35), with VoiceOver.
 ### Note
 - If "Let me use a different keyboard for each app window" is ticked in Sulekhanee
   Settings (a Windows setting), Alt+Shift changes the language of the window you are in
