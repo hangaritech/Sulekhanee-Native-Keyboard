@@ -1,9 +1,122 @@
 # Changelog
 
-All notable changes to Sulekhanee Native Keyboard. Decisions D1-D27 are in
+All notable changes to Sulekhanee Native Keyboard. Decisions D1-D37 are in
 [docs/DECISIONS.md](docs/DECISIONS.md).
 
-## 3.5.3 - unreleased
+## 3.7.1 - unreleased
+### Fixed
+- **Alt+Shift sometimes chose a keyboard that types only vowel signs (matras) or English
+  letters** (D36). A Sulekhanee language could also hold the bare Sulekhanee layout (named in
+  English letters, "Sulekhanee Kannada") or "US"; Alt+Shift returns to the keyboard used last
+  in a language, so it picked one of them now and then, in any app. The installer and
+  Sulekhanee Settings now remove them, also from TSF's own list, and keep Sulekhanee as the
+  language's keyboard. Sign out and sign in afterwards.
+- In Chrome, Edge and apps built on them (the Claude app, WhatsApp, Telegram and others) a
+  vowel typed right after Space, Enter or Tab could come out as a matra (ಕ ೇ instead of
+  ಕ ಏ), depending on typing speed. These apps update their text a moment later; the
+  keyboard now remembers that a word ended instead of asking the app (D37).
+### Note
+- If "Let me use a different keyboard for each app window" is ticked in Sulekhanee
+  Settings (a Windows setting), Alt+Shift changes the language of the window you are in
+  only; other windows keep their own language and new windows start with the default.
+  Untick it to switch every window together.
+
+## 3.7.0 - released in 3.7.1
+### Added
+- **Sulekhanee Editor** (Start menu, Sulekhanee Native Keyboard): a text editor for every
+  Sulekhanee language, for screen reader users and sighted users (D34).
+  - Its own keys and settings: F12 switches English and your language inside the editor,
+    Ctrl+F12 goes through all 13 languages. It does not use or change the keyboards
+    installed in Windows, and no key works outside its window.
+  - Nudi / Baraha (ASCII / ANSI) Kannada to Unicode, for pasted text or a whole file.
+  - Export to Word (.docx), print, Find / Replace, Go to, encodings, word count, zoom, font,
+    word wrap, recent files, digits to 0-9 or to the language's digits.
+  - Change the keyboard layout for the editor only: Language, Change the keyboard layout
+    of this language.
+  - Language shortcuts: Alt+1 to Alt+0 switch to a language, Alt+Minus goes to the next page
+    of ten; choose the language of each shortcut (Language, Set up language shortcuts) (D35).
+  - Language, Select language: every language in one submenu, with its shortcut.
+  - The screen reader says the language when it changes: NVDA and JAWS directly when they
+    run, otherwise through Windows (Narrator too).
+  - Old fonts to Unicode: Kruti Dev / DevLys 010 (Hindi, Marathi, Sanskrit), Bamini
+    (Tamil), Bijoy / SutonnyMJ (Bengali), besides Nudi / Baraha; Ctrl+Shift+U picks the
+    font of the language in use.
+  - `run_from_source.cmd` builds the editor, runs its tests and starts it.
+  - Plain wording in the editor's menus, settings and spoken messages: "keyboard layout"
+    for what a key types, "shortcut" for Alt+1 to Alt+0, "page" for each group of ten
+    shortcuts, instead of "keys" and "set". The Kannada summary in the user manual is
+    rewritten in everyday Kannada.
+
+## 3.6.5 - released in 3.7.0
+### Fixed
+- Sulekhanee Settings no longer freezes while Windows reads or saves the language
+  settings (this takes a few seconds). The window keeps responding, so a screen reader
+  can still read it; OK, Apply and Edit layout wait until the work is done, and the
+  status line says what is happening. Before, the window did not respond at all, and
+  "Reading the current settings..." was never shown.
+- A result message (Settings saved, or an error) that arrives while the window is in the
+  background now waits until you come back to the window, and the taskbar button
+  flashes. Before, it could stay hidden behind other windows and lock the settings window.
+- Error messages from Windows are shown in the right characters (they were read as the
+  wrong code page).
+- Settings works when it is installed in a folder whose name has an apostrophe.
+- Changelog: 3.6.0 to 3.6.4 were released together as 3.6.4 on 2026-12-09.
+
+## 3.6.4 - 2026-12-09
+### Fixed
+- Pressing . twice gave no ॥ in Word, Notepad++, Edit and RichEdit boxes (Notebook
+  Library and many other programs): the । was removed but the ॥ never arrived. The same
+  happened to the x / Shift+X extension key there. The text that replaces the removed
+  characters was sent as a Unicode keystroke, which such windows drop; it now follows
+  the Backspace as an ordinary character. (Windows 11 Notepad was not affected.)
+- Live tests: the full-stop key is typed correctly, and there are runs for । and ॥.
+
+## 3.6.3 - released in 3.6.4
+### Changed (D33)
+- Kannada: ` and ' type curly quotes ‘ “ ’ ” (as Sanskrit); the plain ` ~ ' " are on
+  Caps Lock of the same keys. Sanskrit: plain ' " on Caps Lock+', ` on Caps Lock+Shift+`.
+- Sanskrit: the a key types the avagraha also right after आ and its sign ा.
+### Fixed
+- `build.cmd` stopped with a failed test after the Kannada quote keys were changed (the
+  test still expected the old ` key).
+
+## 3.6.2 - released in 3.6.4
+### Changed (D32)
+- Sanskrit, Hindi, Marathi, Konkani, and also Bengali, Assamese, Odia and Punjabi (their
+  . key types । too): the . key types । and, pressed again right after it, turns it into ॥. Sanskrit: Shift+. now types > (it typed ॥); ॥ is also on
+  Caps Lock+Shift+. and the full stop on Caps Lock+.
+### Added
+- Keyboard files: a `[combinations]` section (a key pressed right after given characters
+  replaces them), read by the typing engine.
+
+## 3.6.1 - released in 3.6.4
+### Changed (D31)
+- Sanskrit: Shift+X types the nukta ़ (x = ष, Shift+X = ़); the vowel ऌ / ॢ moved to
+  Shift+Z. The \ key types ॐ; ZWJ moved to Caps Lock+\, the backslash to
+  Caps Lock+Shift+/. ` and ' type curly quotes ‘ “ ’ ”; virama + ZWNJ moved to Caps Lock+`.
+- Hindi, Marathi, Konkani: the \ key types ॐ (it was on Caps Lock+Shift+O); the backslash
+  moved to Caps Lock+\, | stays on Shift+\.
+- Keyboard files: clearer comments at the top; `python tools\layoutfile.py format`
+  writes them in the standard form.
+
+## 3.6.0 - released in 3.6.4
+### Changed
+- Installer: the keyboards are a list with check boxes on each page instead of 13 check
+  boxes in two columns: arrow keys move, Space ticks, a row says "installed" for an
+  installed keyboard; buttons Tick all and Untick all. The Alt+Shift page lists only the
+  keyboards being installed (D30).
+- Every keyboard has its own file `input/layouts/<id>.tsv` in one format, with a section
+  per keyboard row; it holds exactly what every key types (D29). Kannada and Sanskrit no
+  longer come from KLC files; Hindi, Marathi and Konkani (and Bengali and Assamese) no
+  longer share a file. The keys typed are the same as in 3.5.3.
+### Added
+- `generated/missing_letters.txt`: letters of each script that no key types.
+- `python tools\layoutfile.py check` checks the keyboard files.
+### Removed
+- `input/Kannada.klc`, `input/Sanskrit.klc`, `tools/klc2table.py`, `tools/capslayer.py`
+  and the shared chart files.
+
+## 3.5.3 - 2026-12-06
 The release V3.5.2 was published with files that still said 3.5.1; 3.5.3 has the same
 changes with one version everywhere. A release build now stops when the tag and the
 version in `tools/languages.py` differ.

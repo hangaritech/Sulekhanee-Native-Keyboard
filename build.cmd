@@ -21,7 +21,7 @@ if not exist build\obj\x86 mkdir build\obj\x86
 
 echo == Tables
 python tools\gen_tables.py || exit /b 1
-python tools\test_klc2table.py || exit /b 1
+python tools\test_layouts.py || exit /b 1
 call generated\languages.cmd
 
 echo == Engine tests
@@ -30,6 +30,11 @@ set "PATH32=%MSYS2%\mingw32\bin;%PATH%"
 set "PATH=%PATH64%"
 "%GXX64%" -std=c++17 -Wall -Wextra -O1 -Isrc\engine -Igenerated tests\engine_test.cpp src\engine\engine.cpp src\engine\customkeys.cpp -o build\engine_test.exe || exit /b 1
 build\engine_test.exe || exit /b 1
+echo == Editor tests
+"%GXX64%" -std=c++17 -Wall -Wextra -O1 -Isrc\editor -Igenerated tests\editor_test.cpp src\editor\legacy.cpp src\editor\legacy_more.cpp src\editor\docx.cpp src\editor\textfile.cpp -o build\editor_test.exe || exit /b 1
+build\editor_test.exe || exit /b 1
+rem D36: language-list repair (made-up list) and the TSF reader; changes nothing
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\langlist_test.ps1 || exit /b 1
 if /i "%~1"=="test" exit /b 0
 
 rem languages to build: arguments, or all
@@ -102,7 +107,16 @@ set "PATH=%PATH64%"
 "%MSYS2%\mingw64\bin\windres.exe" -Isrc\settings -Igenerated src\settings\settings.rc -O coff -o build\obj\x64\settings_res.o || exit /b 1
 "%GXX64%" -std=c++17 -O2 -Wall -Wextra -municode -mwindows -DUNICODE -D_UNICODE -Isrc\settings -Isrc\engine -Igenerated src\settings\settings.cpp src\settings\mykeys.cpp src\engine\customkeys.cpp build\obj\x64\settings_res.o -static -s -lcomctl32 -lcrypt32 -ladvapi32 -lshell32 -luser32 -o build\SulekhaneeSettings.exe || exit /b 1
 
-echo == Done: build\SULEKHANEE_*.dll for %BUILD_LANGS%, build\SulekhaneeSettings.exe
+echo == Sulekhanee Editor (D34)
+"%MSYS2%\mingw64\bin\windres.exe" -Isrc\editor -Igenerated src\editor\editor.rc -O coff -o build\obj\x64\editor_res.o || exit /b 1
+"%GXX64%" -std=c++17 -O2 -Wall -Wextra -municode -mwindows -DUNICODE -D_UNICODE -D_WIN32_WINNT=0x0A00 -Isrc\editor -Isrc\engine -Igenerated src\editor\editor.cpp src\editor\legacy.cpp src\editor\legacy_more.cpp src\editor\docx.cpp src\editor\textfile.cpp src\engine\engine.cpp src\engine\customkeys.cpp build\obj\x64\editor_res.o -static -s -limm32 -lcomctl32 -lcomdlg32 -lshell32 -lole32 -loleaut32 -luuid -luser32 -lgdi32 -o build\SulekhaneeEditor.exe || exit /b 1
+rem the real window and text box, typing fed in as key messages (no screen reader needed)
+start "" /wait build\SulekhaneeEditor.exe --selftest build\editor_selftest.txt
+set "SELFTEST=%ERRORLEVEL%"
+if exist build\editor_selftest.txt type build\editor_selftest.txt
+if not "%SELFTEST%"=="0" (echo editor self-test failed & exit /b 1)
+
+echo == Done: build\SULEKHANEE_*.dll for %BUILD_LANGS%, build\SulekhaneeSettings.exe, build\SulekhaneeEditor.exe
 exit /b 0
 
 :lower

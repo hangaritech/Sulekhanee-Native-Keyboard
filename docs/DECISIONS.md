@@ -211,6 +211,216 @@ Now: nothing writes a Sulekhanee KLID into Substitutes (HKCU or the sign-in scre
 HKU\.DEFAULT); installer, langlist.ps1 and Settings set such an entry back to 00000409.
 Takes effect at the next sign-in.
 
+## D37. Space, Enter and Tab leave a known word boundary (2026-12-14)
+Developer's report: after Alt+Shift, in some apps a vowel at the start of a word still
+comes out as the matra. Cause found: Space, Enter and Tab are typed by the app itself; the
+text service then forgot what was before the caret and, in Chromium apps (Chrome, Edge,
+Electron apps such as the Claude app, WhatsApp, Telegram), read the app's TSF document,
+which Chromium updates a little later - right after Space it could still end with the
+consonant before the Space, so the next vowel key wrote the matra (ಕ ೇ for ಕ ಏ). It depended
+on typing speed. Now these three keys leave "a word boundary is before the caret" in the
+text service's memory, which is used before the document in Chromium and IMM32 apps.
+Documents that are read directly (WPF, Word, Windows 11 Notepad) are not changed.
+Also found: "Let me use a different keyboard for each app window" (Windows setting, also in
+Sulekhanee Settings) makes Alt+Shift change the language of the current window only; every
+other window keeps its own language, and new windows start with the default one.
+
+## D36. Stray keyboards in a Sulekhanee language are removed (developer 2026-12-15)
+Developer's report (in Kannada): Alt+Shift does not choose the keyboard reliably, and even
+when it does, matras come where a standalone vowel should, in any app (Notepad, edit boxes).
+After Alt+Shift NVDA says sometimes "ಕನ್ನಡ ಸುಲೇಖನೀ" in Kannada letters, sometimes the name in
+English letters, sometimes with "US"; it works sometimes and not other times.
+- Not the vowel rule: the engine gives the standalone vowel at the start, after space, new
+  line, punctuation, digits, vowels, matras, anusvara and virama, and the matra only after a
+  consonant (or consonant + nukta); now tested for every such case (`VowelContexts` in
+  `tests/engine_test.cpp`). Not PR #3 / #4 either (they changed only the editor).
+- The three names are three keyboards of the same language: the text service (named in the
+  script, the only one with the vowel rule), the bare layout `kbdsul<id>.dll` (Layout Text
+  "Sulekhanee Kannada", vowel keys = matras, D16) and the US placeholder (`044B:00000409`,
+  English letters). Alt+Shift switches languages and returns to the keyboard used last in
+  the language, so a stray keyboard that had been chosen once (Win+Space, Ctrl+Shift, or
+  left by 2.5's Substitutes, D22) came back now and then. D22 fixed only Substitutes.
+- `langlist.ps1` (installer and Settings): for each Sulekhanee language it removes from the
+  language list the bare layout (`LLLL:<klid>`) and, when the text service is there, the US
+  placeholder (`LLLL:00000409`); a language left with only the bare layout leaves the list.
+  Other keyboards (Windows' InScript...) stay (D25). TSF can keep such a layout enabled
+  without the list showing it: layouts that TSF has enabled for the language
+  (ITfInputProcessorProfileMgr::EnumProfiles, `tsfdefault.cs`) with the Sulekhanee layout's
+  HKL (F<layout id>LLLL) or 0409LLLL are uninstalled with InstallLayoutOrTip(ILOT_UNINSTALL).
+  The text service still types on the Sulekhanee layout: TSF loads it as the substitute.
+  A Preload entry that loads the layout itself makes the list be written again.
+- The installer repairs every keyboard it installs, also in a silent install without /LIST
+  (`repair,...` lines). Sulekhanee Settings checks when it opens (`-Action check`, read
+  only), says so in a message box, and repairs on OK / Apply.
+- `tests/langlist_test.ps1` (run by build.cmd): the repair on made-up lists, and the TSF
+  reader on the build computer (read only).
+- Still a limit (D18): where an app has no TSF (old console windows, apps that switch it
+  off) the layout alone types, so vowels are matras there.
+
+## D35. Sulekhanee Editor: Alt+number languages, spoken switches, more old fonts (developer 2026-12-13)
+The developer asked (in Kannada): Alt+1 to Alt+0 choose languages and Alt+- moves to the
+next page of languages; users put the languages they want on those keys; a separate
+"Select language" submenu lists the languages; the screen reader says the language when it
+changes; Kruti Dev and other old ANSI fonts are converted ("essential for blind users"); a
+run_from_source.cmd for testing; and the editor's bugs and untidy settings are fixed.
+- Two sets of ten keys: Alt+1..Alt+9 and Alt+0. Usual keys: set 1 = Kannada, Sanskrit,
+  Hindi, Marathi, Konkani, Telugu, Tamil, Malayalam, Punjabi on Alt+1..Alt+9; set 2 =
+  Gujarati, Bengali, Assamese, Odia on Alt+1..Alt+4; English on Alt+0 in both. Alt+Minus
+  (either minus key) moves to the next set and says what is on it; the language stays.
+  A key with no language says so. Language, Choose the languages of the Alt+number keys
+  (also in Settings): a list of the 20 keys and the language of the selected key (a
+  language may sit on several keys, a key may have none). Saved as `AltKeys1` /
+  `AltKeys2` in editor.ini (`KN,SA,...,EN`, `-` for none).
+- No clash: these are accelerators of the editor window only. The menus' access keys are
+  letters (the self-test checks that every menu's access keys are unique and that none on
+  the menu bar is a digit or a minus), and AltGr (Ctrl+Alt) never matches them, so AltGr
+  letters still type. Alt+number keys on the numeric keypad are left to Windows.
+- Language, Select language: English and the 13 languages, the one in use checked, each
+  with its Alt+number key (or "Set 2, Alt+1" when it is on the other set). The access keys
+  of the old language items (1-9, then A-D) clashed with "Change my keys" (C); they now sit
+  in this submenu, where they are unique.
+- Speech goes to one place only, so nothing is said twice: NVDA through
+  nvdaControllerClient(64).dll when that file is next to the editor and NVDA runs; JAWS
+  through its FSAPI COM object when JAWS runs; otherwise the UI Automation notification
+  (NVDA, Narrator, recent JAWS). Setting "Spoken messages go to" can keep it to Windows
+  notifications. The editor does not ship the NVDA file (it is NVDA's).
+- Old fonts: Tools, Old font text to Unicode (Nudi / Baraha Kannada, Kruti Dev and DevLys
+  010 Hindi / Marathi / Sanskrit, Bamini Tamil, Bijoy / SutonnyMJ Bengali) and File, Open
+  old-font file. Ctrl+Shift+U picks the font of the language in use (Kannada Nudi;
+  Hindi, Marathi, Sanskrit, Konkani Kruti Dev; Tamil Bamini; Bengali, Assamese Bijoy;
+  otherwise the font used last). Kruti Dev, Bamini and Bijoy are a C++ port of the npm
+  package legacy-fonts-to-unicode 1.0.0 (MIT; tables from BharatType, aril and
+  bijoy2unicode, all MIT), `src/editor/legacy_more*`, with the MIT notices kept.
+- Fixes found in a review of the editor:
+  - Settings are written when they change, and only the keys that changed. Before, every
+    window wrote all its settings when it closed, so a window left open wrote back old
+    values over what another window had saved, and its recent-file list replaced the
+    other's. Word wrap, status bar, always on top, zoom and font were lost if the editor
+    did not close normally. A window coming to the front reads the shared settings again
+    (switch key, Alt+number keys, recent files...).
+  - Find / Replace kept Match case and Match whole word only until the dialog was opened
+    again.
+  - Settings: grouped (Languages and keys, Files, Speech and window), "Encoding of new
+    files" instead of "New files are saved as", and a button for the Alt+number keys.
+  - "Change my keys" said that saving the key file changes every editor window at once;
+    each window reads it when it comes to the front, and the message now says so.
+- `run_from_source.cmd`: makes the tables, builds the editor and its tests, runs them, and
+  starts `build\SulekhaneeEditor.exe` (with a file, if given). The GitHub build runs it too.
+
+## D34. Sulekhanee Editor: an editor with its own keys and settings (developer 2026-12-13)
+The developer asked (in Kannada) for a "Sulekhanee Editor": every language can be typed in
+it; ASCII to Unicode and ANSI to Unicode converters; export to Word (.docx); the features of
+Notepad and Baraha Pad; usable by blind and sighted users; its settings belong to it alone and
+have nothing to do with the language DLLs installed for all of Windows; whichever language is
+chosen, no key may clash with other programs; and its window must never be disabled or
+hidden, however many other programs are open. C or C++, chosen for speed and accuracy.
+- One C++17 program, `SulekhaneeEditor.exe` (`src/editor`), with a RichEdit 5 text box in
+  plain text mode (what WordPad uses; NVDA, JAWS and Narrator read it like Notepad).
+- It types with its own copy of the typing engine (`src/engine`, the same tables): keys
+  pressed in its text box, and in its Find / Replace boxes, are turned into text in the
+  message loop, before Windows' keyboard sees them. The text before the caret is read from
+  the box itself, so matras are always right (D11). Letters arrive as WM_CHAR, as from a
+  keyboard, so screen readers echo them. While an editor language is on, Windows' keyboards
+  and input methods are switched off for these boxes only (ImmAssociateContextEx), so the
+  installed Sulekhanee keyboards (or any other) cannot type over the editor's letters.
+- English is typed with the editor's own US English keys by default (settable: the Windows
+  keyboard that is on). So a Kannada layout that is on in Windows does not type in English
+  mode either.
+- No system-wide hot key, no keyboard hook, no change to Windows' language list: F12
+  (settable: F11, F9, F8, Ctrl+Space, none) switches English and the last language,
+  Ctrl+F12 / Ctrl+Shift+F12 go through all languages, all only inside the editor window.
+  AltGr (right Alt) letters the layout does not have type nothing and do not open the menu.
+- Own settings: `%APPDATA%\Sulekhanee\Editor\editor.ini`. Own key changes per language:
+  `%APPDATA%\Sulekhanee\Editor\keys_<ID>.txt`, the same format as Edit layout (D21);
+  Language, Change my keys opens the file in a new editor window, and saving it changes the
+  keys at once. The keyboards' own files (`%APPDATA%\Sulekhanee\keys_<ID>.txt`) are not used.
+- "ASCII" and "ANSI" Kannada: Nudi and Baraha (BRH) fonts store Kannada as Latin letters of
+  one shared encoding. Tools, Nudi / Baraha text to Unicode converts the selection or the
+  whole text (one Undo step); File, Open Nudi or Baraha file converts a whole file into a new
+  document. Port of ASCII2Unicode by Aravinda VK (GPL-3.0-or-later, the same licence),
+  `src/editor/legacy*`. (Kruti Dev, Bamini and Bijoy came in D35.)
+- Export to Word writes a .docx itself (`src/editor/docx.cpp`, no Office needed): one
+  paragraph per line, the editor's font and size, the language set for the Indic text.
+- Notepad features: New, New window, Open, Save, Save as, encodings (UTF-8, UTF-8 BOM,
+  UTF-16 LE/BE, ANSI with a warning before letters are lost), recent files, Print, Undo/Redo,
+  Find / Replace / Go to, Time/Date, Word wrap, Font, Zoom, status bar (line, column,
+  language, encoding, zoom), word count, digits to 0-9 or to the language's digits, drag and
+  drop, command line file.
+- The window: an ordinary top-level window with its own taskbar button, never owned by
+  another program's window; message boxes and dialogs belong to it; nothing runs long enough
+  to stop it from responding. View, Always on top keeps it above other windows (off by default).
+- Speech: language changes, saves and replacements are said through a UI Automation
+  notification and shown in the status bar; Ctrl+Shift+W says line, column and language.
+- `build.cmd` runs `tests/editor_test.cpp` (converter, encodings, .docx) and the editor's
+  `--selftest` (the real window and text box with key messages fed in).
+- Undo: a conversion, Replace or Replace all goes in as one replacement (`EM_SETTEXTEX`
+  with `ST_SELECTION | ST_KEEPUNDO`), so one Ctrl+Z takes it back. RichEdit's automatic
+  font choice is switched off for that moment: when it chose a font for Kannada that
+  replaced Latin text, Ctrl+Z emptied the document on the CI's Windows.
+
+## D33. Curly quotes in Kannada; avagraha after आ (developer 2026-12-07)
+The developer changed `kn.tsv` (` = ‘ “, ' = ’ ”, as in Sanskrit) and `sa.tsv` (avagraha
+also after आ and ा). With that no key typed the plain ` ~ ' " any more, so they were put
+on the Caps Lock layer of the same keys: Kannada Caps Lock+` = `, Caps Lock+Shift+` = ~,
+Caps Lock+' = ', Caps Lock+Shift+' = "; Sanskrit Caps Lock+' = ', Caps Lock+Shift+' = ",
+Caps Lock+Shift+` = ` (Caps Lock+` is virama + ZWNJ, D31; Sanskrit has no ~).
+
+## D32. Devanagari: . once = ।, twice = ॥ (developer 2026-12-07)
+"Press . once for danda, twice for double danda; then a key is free for >. This applies to
+every Devanagari keyboard."
+- New in the keyboard files: `[combinations]`, lines `key  before  after`. The key pressed
+  right after `before` replaces it with `after` (engine: `ComboDef`, `Engine::ComboFor`; it
+  is a context key for the layout-assist mode). Levels as in the key names: `.`,
+  `Shift+.`, `Caps Lock+.`, `Caps Lock+Shift+.`.
+- Sanskrit, Hindi, Marathi, Konkani: `.  ।  ॥`. Three presses give ॥। (the third starts a
+  new danda). Sanskrit: Shift+. = > (was ॥), Caps Lock+. = full stop,
+  Caps Lock+Shift+. = ॥ (was >). Hindi, Marathi, Konkani already had Shift+. = >.
+- The developer then asked to do it ("do it"): Bengali, Assamese, Odia and Punjabi, whose .
+  key also types ।, have the same combination.
+
+## D31. Devanagari: nukta on Shift+X, ॐ on \ (developer 2026-12-07)
+The developer changed `sa.tsv` and asked to check it and do the same on every Devanagari
+keyboard: "Keep only ष and ़ on the x key. Put ॐ on the \ key; move what was there to a
+similar place on the Caps Lock layer."
+- Sanskrit: x = ष, Shift+X = ़ (a plain key, not the extension key). The developer's edit
+  had made Shift+X a vowel "़ / ॢ" and put "ऌ " (with a trailing space) on Shift+Z; now
+  Shift+Z is the vowel ऌ / ॢ (as Shift+X was, D10).
+- Sanskrit: \ = ॐ, Shift+\ = ZWNJ (as before), Caps Lock+\ = ZWJ (was \ alone),
+  Caps Lock+Shift+\ = |, Caps Lock+Shift+/ = \ (next to /).
+- Sanskrit, from the developer's edit: ` = ‘, Shift+` = “ (the edit had left a ZWNJ after
+  it, removed), ' = ’, Shift+' = ”. ॐ was on `; virama + ZWNJ (Shift+`) moved to
+  Caps Lock+`.
+- Hindi, Marathi, Konkani already had x = ष and Shift+X = nukta (D26). Now \ = ॐ,
+  Shift+\ = | (as before), Caps Lock+\ = \; Caps Lock+Shift+O (ॐ before) types nothing.
+
+## D30. Installer: a list of check boxes (developer 2026-12-07)
+"Can the installer's interface be done differently?" The developer chose a list: the two
+pages (keyboards to install, Alt+Shift list) each show one list view with check boxes
+instead of 13 check boxes in two columns. One tab stop; Up / Down move, Space ticks,
+screen readers say "checked"; a row says "installed" for an installed keyboard. Buttons
+Tick all and Untick all. The Alt+Shift page lists only the keyboards being installed.
+Code: `installer/checklist.nsh` (LV_* macros), rows generated in `generated/languages.nsh`.
+
+## D29. One keyboard file per language, the same format for all (developer 2026-12-07)
+"KLC only for Kannada and Sanskrit and something else for the rest - not like this.
+Convert all KLC tables to tsv, with sections so they can be changed as needed; every
+language its own tsv file, so making another language is easy."
+- `input/layouts/<id>.tsv` holds exactly what every key types, for all 13 keyboards
+  (Hindi, Marathi and Konkani; Bengali and Assamese no longer share a file). Sections
+  follow the rows of the keyboard (the developer's choice): number row, top row, home
+  row, bottom row, other keys, then extension and settings. Format:
+  `input/layouts/README.md`; code: `tools/layoutfile.py`.
+- The files were written from the 3.5.3 sources (KLC files + the rules of
+  `klc2table.py`, the chart files + `CHART_COMMON`, then `capslayer.py`) and read back
+  to the same keyboards. Differences in the generated tables only where nothing changes:
+  the order of vowels, the plain/Shift text of vowel keys (the vowel table is used), and
+  a Caps Lock row equal to the normal row (Tamil 8).
+- Removed (developer: delete): `input/Kannada.klc`, `input/Sanskrit.klc`,
+  `tools/klc2table.py` and its test, `tools/capslayer.py`, the shared chart files. The
+  rules D1-D28 are now in the letters of the files themselves.
+- `generated/missing_letters.txt` replaces the Caps Lock report: letters of each script
+  that no key types.
+
 ## D28. No AltGr or Ctrl letters at all; more letters on Caps Lock (developer 2026-12-02)
 "Move those (Kannada and Sanskrit AltGr letters). You can also refer to the Unicode charts
 to add extra letters on the Caps Lock layer." Done in `tools/capslayer.py` for every keyboard
