@@ -24,7 +24,8 @@ namespace sulekhani::mac {
 
 class TypingMemory {
 public:
-    static constexpr double kLagSeconds = 0.5;
+    static constexpr double kLagSeconds = 0.5;   // an app that shows our text late
+    static constexpr double kOpenSeconds = 1.5;  // an app that opens a cell's text box for it
 
     void Clear() {
         recent_.clear();
@@ -36,7 +37,7 @@ public:
     // in the same app, that letter opened the text box and is all that stands in it; in any
     // other case nothing is known.
     void FocusChanged(bool sameApp, double now) {
-        if (!sameApp || !last_ || now < at_ || now - at_ >= kLagSeconds) {
+        if (!sameApp || !last_ || now < at_ || now - at_ >= kOpenSeconds) {
             Clear();
             return;
         }

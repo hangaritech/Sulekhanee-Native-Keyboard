@@ -82,12 +82,14 @@ static void Memory() {
         m.FocusChanged(false, 1.02);
         Check("another app: nothing is known", m.Context(-1, 1.1, &before, &caret) && before.empty());
         m.Typed(-1, -1, u"", 0, u"ಕ", 2.0);
-        m.FocusChanged(true, 2.6);
-        Check("another text box later: nothing is known", m.Context(-1, 2.7, &before, &caret) && before.empty());
-        m.Typed(-1, -1, u"", 0, u"ಕ", 3.0);
-        m.Boundary(-1, 3.1);  // Tab or Return: the next cell
-        m.FocusChanged(true, 3.15);
-        Check("after Tab to the next field: nothing is known", m.Context(-1, 3.2, &before, &caret) && before.empty());
+        m.FocusChanged(true, 3.6);
+        Check("another text box later: nothing is known", m.Context(-1, 3.7, &before, &caret) && before.empty());
+        m.Typed(-1, -1, u"", 0, u"ಕ", 4.0);
+        m.FocusChanged(true, 5.2);
+        Check("a cell that opens slowly", m.Context(-1, 5.3, &before, &caret) && before == u"ಕ");
+        m.Boundary(-1, 5.4);  // Tab or Return: the next cell
+        m.FocusChanged(true, 5.45);
+        Check("after Tab to the next field: nothing is known", m.Context(-1, 5.5, &before, &caret) && before.empty());
     }
 }
 
