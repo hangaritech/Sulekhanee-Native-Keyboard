@@ -267,6 +267,9 @@ Sanskrit. (D38 is the editor's font converter, PR #6.)
   they gave ಕಆಡು and कआडु. Both ways of typing are tested: the text service alone, and with the
   Sulekhanee layout typing the consonants (D16, D19). Real Excel is not on that computer:
   TODO-VERIFY.
+- macOS: a cell that opens gives the keyboard a new controller, which had its own empty memory.
+  One memory now serves them all, and the first letter typed in a place is kept over a change
+  of text box in the same app (`mac/src/typing_memory.h`). Excel for Mac: TODO-VERIFY.
 
 ## D36. Stray keyboards in a Sulekhanee language are removed (developer 2026-12-15)
 Developer's report (in Kannada): Alt+Shift does not choose the keyboard reliably, and even

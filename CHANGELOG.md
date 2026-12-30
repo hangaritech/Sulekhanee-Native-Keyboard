@@ -5,6 +5,8 @@ All notable changes to Sulekhanee Native Keyboard. Decisions D1-D38 are in
 
 ## 3.8.5 - unreleased
 ### Fixed
+- **Excel: the first vowel of a cell** (D39). On moving to a cell and typing a word, the first
+  vowel came as the standalone vowel (ಕಆಡು for ಕಾಡು). It is now a matra.
 - **Sulekhanee Editor: Nudi / Baraha (ASCII) Kannada to Unicode** (D38). Letters that stayed
   as Latin letters now convert: halant and vowel signs on ಙ ಞ ಜ ಬ ಲ ಮ ಯ ಝ (ಜ್, ಮ್, ಙಾ,
   ಞೆ...), ಱ, ೞ, ೠ, the ಙ vattakshara, ೃ under a vattakshara (ಸ್ಕೃ), ು / ೂ of ಪ ಫ ವ after a
@@ -13,9 +15,9 @@ All notable changes to Sulekhanee Native Keyboard. Decisions D1-D38 are in
   spaces) converts too. Every consonant with every sign, vattakshara and arkavattu is tested.
 ### macOS
 - The macOS version follows 3.8.5: its Sulekhanee Editor has the same converter (D38).
-- In a cell of Excel, Numbers and other spreadsheets the first letter opens the cell's text
-  box. The keyboard now remembers that letter there, so the vowel after it is a matra (ಕಾ, not
-  ಕಆ). Not yet tried in Excel on a real Mac.
+- The same on the Mac, in Excel, Numbers and other spreadsheets (D39): the first letter opens
+  the cell's text box, and the keyboard now remembers that letter there. Not yet tried in
+  Excel on a real Mac.
 
 ## 3.7.1 - 2026-12-23
 ### Fixed

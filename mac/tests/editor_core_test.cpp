@@ -74,6 +74,16 @@ static void Memory() {
         Check("cell, caret late: the first letter only", c.Context(0, 1.1, &before, &caret) && before == u"ಕ" && caret == 1);
         Check("cell, caret in time", c.Context(1, 1.1, &before, &caret) && before == u"ಕ" && caret == 1);
         Check("cell, slow typing: the document decides", !c.Context(1, 3.0, &before, &caret) && caret == 1);
+        c.FocusChanged(true, 1.03);
+        c.Typed(1, 1, u"ಕ", 0, u"ಾ", 1.2);
+        c.FocusChanged(true, 1.3);  // a click on the next cell
+        Check("the next cell: the first vowel is standalone", c.Context(-1, 1.4, &before, &caret) && before.empty());
+        c.Typed(-1, -1, u"", 0, u"ಕ", 2.0);
+        c.FocusChanged(true, 2.1);
+        c.Clear();  // an arrow key to the next cell
+        Check("an arrow key: the same", c.Context(-1, 2.2, &before, &caret) && before.empty());
+        c.Typed(9, 9, u"", 0, u"ಕ", 3.0);
+        c.FocusChanged(true, 3.1);
         Check("cell, but it gives no text", c.Unreadable(1) == u"ಕ" && c.Unreadable(4).empty());
     }
     {
@@ -84,7 +94,7 @@ static void Memory() {
         m.Typed(-1, -1, u"", 0, u"ಕ", 2.0);
         m.FocusChanged(true, 3.6);
         Check("another text box later: nothing is known", m.Context(-1, 3.7, &before, &caret) && before.empty());
-        m.Typed(-1, -1, u"", 0, u"ಕ", 4.0);
+        m.Typed(-1, -1, u"", 0, u"ಕ", 4.0);  // the first letter there
         m.FocusChanged(true, 5.2);
         Check("a cell that opens slowly", m.Context(-1, 5.3, &before, &caret) && before == u"ಕ");
         m.Boundary(-1, 5.4);  // Tab or Return: the next cell

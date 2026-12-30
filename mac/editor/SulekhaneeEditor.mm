@@ -1593,7 +1593,8 @@ static void Line(NSMenu *m) { [m addItem:[NSMenuItem separatorItem]]; }
     (void)sender;
     slotEdit = DefaultSlots(LangCount());
     [slotTable reloadData];
-    [self tableViewSelectionDidChange:nil];
+    [self tableViewSelectionDidChange:[NSNotification notificationWithName:NSTableViewSelectionDidChangeNotification
+                                                                    object:slotTable]];
     Say(@"Default shortcuts restored. Press OK to keep them.");
 }
 - (void)dialogDone:(NSButton *)sender { [NSApp stopModalWithCode:[sender tag]]; }

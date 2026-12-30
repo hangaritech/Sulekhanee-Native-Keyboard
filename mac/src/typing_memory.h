@@ -30,14 +30,16 @@ public:
     void Clear() {
         recent_.clear();
         last_ = 0;
+        keys_ = 0;
         armed_ = false;
     }
 
-    // Another text box gets the keys, or the app ends the input. Right after a letter of ours
-    // in the same app, that letter opened the text box and is all that stands in it; in any
-    // other case nothing is known.
+    // Another text box gets the keys, or the app ends the input. Right after the first letter
+    // typed in a place in the same app, that letter opened the text box and is all that stands
+    // in it. In any other case (a click after more letters, another app) nothing is known, so
+    // a vowel typed first in the next cell stays the standalone vowel.
     void FocusChanged(bool sameApp, double now) {
-        if (!sameApp || !last_ || now < at_ || now - at_ >= kOpenSeconds) {
+        if (!sameApp || !last_ || keys_ != 1 || now < at_ || now - at_ >= kOpenSeconds) {
             Clear();
             return;
         }
@@ -82,6 +84,7 @@ public:
         recent_ += text;
         if (recent_.size() > 8) recent_.erase(0, recent_.size() - 8);
         last_ = text.size() < recent_.size() ? text.size() : recent_.size();
+        ++keys_;
         Arm(docCaret, caret < 0 ? -1 : caret - static_cast<int64_t>(deleted) + static_cast<int64_t>(text.size()), now);
     }
 
@@ -91,6 +94,7 @@ public:
         std::u16string unused;
         Context(docCaret, now, &unused, &caret);
         recent_ = u" ";
+        keys_ = 0;
         last_ = 0;  // the app may move on to the next cell or field: nothing of ours stands there
         Arm(docCaret, caret < 0 ? -1 : caret + 1, now);
     }
@@ -113,6 +117,7 @@ private:
 
     std::u16string recent_;
     size_t last_ = 0;        // how much of recent_ the last key wrote
+    unsigned keys_ = 0;      // how many keys of ours wrote here, since a boundary or a move
     int64_t read_ = -1;      // the caret the app reported when the last key came
     int64_t expected_ = -1;  // where that key leaves it
     double at_ = 0;
