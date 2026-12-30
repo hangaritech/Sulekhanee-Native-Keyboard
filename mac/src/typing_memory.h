@@ -10,6 +10,11 @@
 // document only shortly after our own key, and only while the caret is where that key
 // left it (or still where it was before the key, in an app that is late).
 //
+// A third kind opens a new text box for the first letter: a cell of a spreadsheet (Excel,
+// Numbers, Google Sheets). The letter typed on the cell is then in a text box that the
+// keyboard has not seen before, so the memory outlives a change of text box that our own key
+// caused. There is one memory for all text boxes, because macOS gives each its own controller.
+//
 // Pure C++17 without macOS headers, so it is tested on any computer.
 #pragma once
 #include <cstdint>
@@ -23,7 +28,29 @@ public:
 
     void Clear() {
         recent_.clear();
+        last_ = 0;
         armed_ = false;
+    }
+
+    // Another text box gets the keys, or the app ends the input. Right after a letter of ours
+    // in the same app, that letter opened the text box and is all that stands in it; in any
+    // other case nothing is known.
+    void FocusChanged(bool sameApp, double now) {
+        if (!sameApp || !last_ || now < at_ || now - at_ >= kLagSeconds) {
+            Clear();
+            return;
+        }
+        if (recent_.size() > last_) recent_.erase(0, recent_.size() - last_);
+        read_ = 0;
+        expected_ = static_cast<int64_t>(recent_.size());
+        armed_ = true;
+    }
+
+    // The app reports the caret but gives no text before it: what our keys left there, when
+    // the caret is still where they left it.
+    std::u16string Unreadable(int64_t docCaret) const {
+        if (!armed_ || docCaret != expected_) return {};
+        return recent_.size() > 2 ? recent_.substr(recent_.size() - 2) : recent_;
     }
 
     // The caret as the app reports it (-1: the app does not say). True: use *before (at
@@ -53,6 +80,7 @@ public:
         recent_.erase(recent_.size() - (deleted < recent_.size() ? deleted : recent_.size()));
         recent_ += text;
         if (recent_.size() > 8) recent_.erase(0, recent_.size() - 8);
+        last_ = text.size() < recent_.size() ? text.size() : recent_.size();
         Arm(docCaret, caret < 0 ? -1 : caret - static_cast<int64_t>(deleted) + static_cast<int64_t>(text.size()), now);
     }
 
@@ -62,6 +90,7 @@ public:
         std::u16string unused;
         Context(docCaret, now, &unused, &caret);
         recent_ = u" ";
+        last_ = 0;  // the app may move on to the next cell or field: nothing of ours stands there
         Arm(docCaret, caret < 0 ? -1 : caret + 1, now);
     }
 
@@ -69,6 +98,7 @@ public:
     // reads the document; an app that shows no text gets one character less.
     void Backspace() {
         if (!recent_.empty()) recent_.pop_back();
+        last_ = 0;
         armed_ = false;
     }
 
@@ -81,6 +111,7 @@ private:
     }
 
     std::u16string recent_;
+    size_t last_ = 0;        // how much of recent_ the last key wrote
     int64_t read_ = -1;      // the caret the app reported when the last key came
     int64_t expected_ = -1;  // where that key leaves it
     double at_ = 0;

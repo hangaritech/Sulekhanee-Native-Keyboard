@@ -71,7 +71,11 @@ typedef struct {
 SulekhaneeMemoryRef SulekhaneeMemoryCreate(void);
 void SulekhaneeMemoryDestroy(SulekhaneeMemoryRef memory);
 void SulekhaneeMemoryClear(SulekhaneeMemoryRef memory);
+// Another text box gets the keys, or the app ends the input (a spreadsheet cell opens).
+void SulekhaneeMemoryFocusChanged(SulekhaneeMemoryRef memory, bool sameApp, double now);
 SulekhaneeContext SulekhaneeMemoryContext(SulekhaneeMemoryRef memory, int64_t docCaret, double now);
+// For an app that reports the caret but gives no text before it.
+SulekhaneeContext SulekhaneeMemoryUnreadable(SulekhaneeMemoryRef memory, int64_t docCaret);
 void SulekhaneeMemoryTyped(SulekhaneeMemoryRef memory,
                            int64_t docCaret,
                            int64_t caret,

@@ -121,6 +121,19 @@ int main() {
         assert(r.handled && r.textLen == 1 && r.textUtf16[0] == 0x0C8E);
         SulekhaneeMemoryClear(mem);
         assert(!SulekhaneeMemoryContext(mem, 1, 1.2).fromMemory);
+
+        // a spreadsheet cell: ಕ opens the cell's text box, and Shift+A there gives ಕಾ, not ಕಆ
+        SulekhaneeKeyResult k = SulekhaneeEngineOnKey(kn, kVK_ANSI_K, false, false, false, nullptr, 0);
+        assert(k.handled && k.textLen == 1 && k.textUtf16[0] == ka);
+        SulekhaneeMemoryTyped(mem, -1, -1, nullptr, 0, 0, k.textUtf16, k.textLen, 2.0);
+        SulekhaneeEngineReset(kn);
+        SulekhaneeMemoryFocusChanged(mem, true, 2.01);
+        c = SulekhaneeMemoryContext(mem, -1, 4.0);
+        assert(c.fromMemory && c.beforeLen == 1);
+        k = SulekhaneeEngineOnKey(kn, kVK_ANSI_A, true, false, false, c.beforeUtf16, c.beforeLen);
+        assert(k.handled && k.textLen == 1 && k.textUtf16[0] == 0x0CBE);
+        SulekhaneeMemoryFocusChanged(mem, false, 4.0);
+        assert(SulekhaneeMemoryContext(mem, -1, 4.0).beforeLen == 0);
         SulekhaneeMemoryDestroy(mem);
         SulekhaneeEngineDestroy(kn);
     }

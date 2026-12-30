@@ -11,6 +11,11 @@ All notable changes to Sulekhanee Native Keyboard. Decisions D1-D38 are in
   vattakshara (ಪ್ಪು), and a À typed twice. Arkavattu goes before the whole conjunct
   (ಸಾಮರ್ಥ್ಯ, not ಸಾಮಥ್ರ್ಯ). Text copied through other programs (Greek mu, no-break
   spaces) converts too. Every consonant with every sign, vattakshara and arkavattu is tested.
+### macOS
+- The macOS version follows 3.8.5: its Sulekhanee Editor has the same converter (D38).
+- In a cell of Excel, Numbers and other spreadsheets the first letter opens the cell's text
+  box. The keyboard now remembers that letter there, so the vowel after it is a matra (ಕಾ, not
+  ಕಆ). Not yet tried in Excel on a real Mac.
 
 ## 3.7.1 - 2026-12-23
 ### Fixed

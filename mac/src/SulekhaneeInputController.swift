@@ -7,13 +7,23 @@ final class SulekhaneeInputController: IMKInputController {
     private var currentLangId: String = "KN"
     private var engines: [String: SulekhaneeEngineRef] = [:]
     // What was typed just before the caret, for apps that show it late or not at all (D37).
-    private let memory: SulekhaneeMemoryRef = SulekhaneeMemoryCreate()
+    // One for all controllers: a spreadsheet cell opens a new text box, and so a new
+    // controller, for the first letter typed on it.
+    private static let sharedMemory: SulekhaneeMemoryRef = SulekhaneeMemoryCreate()
+    private static var typedApp: String?   // the app and the language of the last key
+    private static var typedLang: String?
+    private var memory: SulekhaneeMemoryRef { return SulekhaneeInputController.sharedMemory }
+
+    // `client`: the text box that gets the keys now, or nil when one only ends its input.
+    private func focusChanged(to client: IMKTextInput?) {
+        let sameApp = client == nil || client?.bundleIdentifier() == SulekhaneeInputController.typedApp
+        SulekhaneeMemoryFocusChanged(memory, sameApp, ProcessInfo.processInfo.systemUptime)
+    }
 
     deinit {
         for (_, ref) in engines {
             SulekhaneeEngineDestroy(ref)
         }
-        SulekhaneeMemoryDestroy(memory)
     }
 
     private func activeEngine() -> SulekhaneeEngineRef {
@@ -51,7 +61,10 @@ final class SulekhaneeInputController: IMKInputController {
                 let eng = activeEngine()
                 SulekhaneeEngineReset(eng)
                 reloadCustomKeys(for: currentLangId, into: eng)
-                SulekhaneeMemoryClear(memory)
+                // macOS also tells a new text box the language it already has
+                if currentLangId != SulekhaneeInputController.typedLang {
+                    SulekhaneeMemoryClear(memory)
+                }
             }
         }
         super.setValue(value, forTag: tag, client: sender)
@@ -62,18 +75,18 @@ final class SulekhaneeInputController: IMKInputController {
         let eng = activeEngine()
         SulekhaneeEngineReset(eng)
         reloadCustomKeys(for: currentLangId, into: eng)
-        SulekhaneeMemoryClear(memory)
+        focusChanged(to: sender as? IMKTextInput)
     }
 
     override func deactivateServer(_ sender: Any!) {
         SulekhaneeEngineReset(activeEngine())
-        SulekhaneeMemoryClear(memory)
+        focusChanged(to: nil)
         super.deactivateServer(sender)
     }
 
     override func commitComposition(_ sender: Any!) {
         SulekhaneeEngineReset(activeEngine())
-        SulekhaneeMemoryClear(memory)
+        focusChanged(to: nil)
         super.commitComposition(sender)
     }
 
@@ -144,6 +157,10 @@ final class SulekhaneeInputController: IMKInputController {
             if let attr = client.attributedSubstring(from: range) {
                 beforeUtf16 = Array(attr.string.utf16)
             }
+            if beforeUtf16.isEmpty {  // a caret position without text: what we typed there
+                let typed = SulekhaneeMemoryUnreadable(memory, context.caret)
+                beforeUtf16 = Array([typed.beforeUtf16.0, typed.beforeUtf16.1].prefix(Int(typed.beforeLen)))
+            }
         }
 
         var result = SulekhaneeEngineOnKey(
@@ -165,6 +182,17 @@ final class SulekhaneeInputController: IMKInputController {
         }
         let outString = String(utf16CodeUnits: outArray, count: outArray.count)
 
+        // Remembered first: the text may open a new text box (a spreadsheet cell) at once.
+        SulekhaneeMemoryTyped(
+            memory, docCaret(selection), context.caret,
+            beforeUtf16, beforeUtf16.count,
+            result.deleteBefore,
+            outArray, outArray.count,
+            now
+        )
+        SulekhaneeInputController.typedApp = client?.bundleIdentifier()
+        SulekhaneeInputController.typedLang = currentLangId
+
         if let client = client {
             if result.deleteBefore > 0 {
                 let deleted = Int(result.deleteBefore)
@@ -176,14 +204,6 @@ final class SulekhaneeInputController: IMKInputController {
                 client.insertText(outString, replacementRange: NSRange(location: NSNotFound, length: NSNotFound))
             }
         }
-
-        SulekhaneeMemoryTyped(
-            memory, docCaret(selection), context.caret,
-            beforeUtf16, beforeUtf16.count,
-            result.deleteBefore,
-            outArray, outArray.count,
-            now
-        )
         return true
     }
 

@@ -61,6 +61,34 @@ static void Memory() {
         m.Backspace();
         Check("after Backspace the document decides", !m.Context(3, 1.1, &before, &caret));
     }
+    {
+        // a spreadsheet cell: the first letter opens a new text box, which gets the next key
+        TypingMemory m;
+        m.Typed(-1, -1, u"", 0, u"ಕ", 1.0);
+        m.FocusChanged(true, 1.02);
+        Check("cell, no caret: the first letter is known", m.Context(-1, 5.0, &before, &caret) && before == u"ಕ");
+        TypingMemory c;
+        c.Typed(9, 9, u"xy", 0, u"ಕ", 1.0);
+        c.FocusChanged(true, 1.01);
+        c.FocusChanged(true, 1.02);  // one text box ends, the other starts
+        Check("cell, caret late: the first letter only", c.Context(0, 1.1, &before, &caret) && before == u"ಕ" && caret == 1);
+        Check("cell, caret in time", c.Context(1, 1.1, &before, &caret) && before == u"ಕ" && caret == 1);
+        Check("cell, slow typing: the document decides", !c.Context(1, 3.0, &before, &caret) && caret == 1);
+        Check("cell, but it gives no text", c.Unreadable(1) == u"ಕ" && c.Unreadable(4).empty());
+    }
+    {
+        TypingMemory m;
+        m.Typed(-1, -1, u"", 0, u"ಕ", 1.0);
+        m.FocusChanged(false, 1.02);
+        Check("another app: nothing is known", m.Context(-1, 1.1, &before, &caret) && before.empty());
+        m.Typed(-1, -1, u"", 0, u"ಕ", 2.0);
+        m.FocusChanged(true, 2.6);
+        Check("another text box later: nothing is known", m.Context(-1, 2.7, &before, &caret) && before.empty());
+        m.Typed(-1, -1, u"", 0, u"ಕ", 3.0);
+        m.Boundary(-1, 3.1);  // Tab or Return: the next cell
+        m.FocusChanged(true, 3.15);
+        Check("after Tab to the next field: nothing is known", m.Context(-1, 3.2, &before, &caret) && before.empty());
+    }
 }
 
 int main() {

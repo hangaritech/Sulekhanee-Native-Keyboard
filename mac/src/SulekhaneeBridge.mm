@@ -271,14 +271,32 @@ void SulekhaneeMemoryClear(SulekhaneeMemoryRef memory) {
     if (memory) memory->memory.Clear();
 }
 
+void SulekhaneeMemoryFocusChanged(SulekhaneeMemoryRef memory, bool sameApp, double now) {
+    if (memory) memory->memory.FocusChanged(sameApp, now);
+}
+
+static void SetBefore(SulekhaneeContext *c, const std::u16string &before) {
+    c->beforeLen = static_cast<uint32_t>(before.size());
+    for (size_t i = 0; i < before.size(); ++i) c->beforeUtf16[i] = static_cast<uint16_t>(before[i]);
+}
+
 SulekhaneeContext SulekhaneeMemoryContext(SulekhaneeMemoryRef memory, int64_t docCaret, double now) {
     SulekhaneeContext c{};
     c.caret = docCaret;
     if (!memory) return c;
     std::u16string before;
     c.fromMemory = memory->memory.Context(docCaret, now, &before, &c.caret);
-    c.beforeLen = static_cast<uint32_t>(before.size());
-    for (size_t i = 0; i < before.size(); ++i) c.beforeUtf16[i] = static_cast<uint16_t>(before[i]);
+    SetBefore(&c, before);
+    return c;
+}
+
+SulekhaneeContext SulekhaneeMemoryUnreadable(SulekhaneeMemoryRef memory, int64_t docCaret) {
+    SulekhaneeContext c{};
+    c.caret = docCaret;
+    if (!memory) return c;
+    const std::u16string before = memory->memory.Unreadable(docCaret);
+    c.fromMemory = !before.empty();
+    SetBefore(&c, before);
     return c;
 }
 
