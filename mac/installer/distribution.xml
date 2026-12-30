@@ -14,5 +14,5 @@
     <choice id="org.computeraccess.inputmethod.Sulekhanee.pkg" visible="false">
         <pkg-ref id="org.computeraccess.inputmethod.Sulekhanee.pkg"/>
     </choice>
-    <pkg-ref id="org.computeraccess.inputmethod.Sulekhanee.pkg" version="3.5.3" onConclusion="none">Sulekhanee-component.pkg</pkg-ref>
+    <pkg-ref id="org.computeraccess.inputmethod.Sulekhanee.pkg" version="3.8.5" onConclusion="none">Sulekhanee-component.pkg</pkg-ref>
 </installer-gui-script>

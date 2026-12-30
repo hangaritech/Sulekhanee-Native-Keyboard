@@ -1,4 +1,4 @@
-# Builds all keyboards, the settings program and the installer on Windows.
+# Builds all keyboards, the settings program, Sulekhanee Editor and the installer on Windows.
 # Code signing (optional, free for open source): SignPath Foundation, see docs/SIGNING.md.
 # It runs only when the repository variable SIGNPATH_ORGANIZATION_ID is set.
 # A tag v* (for example v0.2.0) publishes a GitHub release with the installer.
@@ -50,6 +50,13 @@ jobs:
           MSYS2: ${{ steps.msys2.outputs.msys2-location }}
         run: build.cmd
 
+      - name: run_from_source.cmd builds the editor
+        shell: cmd
+        env:
+          MSYS2: ${{ steps.msys2.outputs.msys2-location }}
+          SULEKHANEE_NO_START: '1'
+        run: run_from_source.cmd --no-tests
+
       - name: Upload unsigned binaries
         id: binaries
         uses: actions/upload-artifact@v4
@@ -58,6 +65,7 @@ jobs:
           path: |
             build/SULEKHANEE_*.dll
             build/SulekhaneeSettings.exe
+            build/SulekhaneeEditor.exe
             build/kbd/
 
       - name: Sign binaries (SignPath)
@@ -108,3 +116,25 @@ jobs:
         with:
           files: output/SulekhaneeNativeKeyboard-Setup-*.exe
           body_path: CHANGELOG.md
+
+  # Installs the installer just built and types real keys (tests/typing_test.cpp): in an
+  # edit box, a RichEdit box, a window that only receives characters, and windows that
+  # behave like an Excel sheet (D39). Only on the build computer; the release does not wait for it.
+  typing:
+    needs: build
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [kn, sa]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: output
+      - name: Live typing tests
+        shell: pwsh
+        run: tests/typing_ci.ps1 -Lang ${{ matrix.lang }}

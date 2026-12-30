@@ -1,0 +1,195 @@
+// Sulekhanee Editor (D34). Standard menus and dialogs only; every dialog control has a
+// label with an access key and the tab order runs top to bottom (screen readers).
+#include <windows.h>
+#include "resource.h"
+#include "version.h"
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+
+1 24 "editor.manifest"
+
+IDM_MAIN MENU
+BEGIN
+    POPUP "&File"
+    BEGIN
+        MENUITEM "&New\tCtrl+N", IDM_NEW
+        MENUITEM "New &window\tCtrl+Shift+N", IDM_NEWWINDOW
+        MENUITEM "&Open...\tCtrl+O", IDM_OPEN
+        POPUP "Open an old-&font (ANSI) file"
+        BEGIN
+            MENUITEM "&Nudi or Baraha (Kannada)...", IDM_OPENOLD_FIRST + 0
+            MENUITEM "&Kruti Dev or DevLys 010 (Hindi, Marathi, Sanskrit)...", IDM_OPENOLD_FIRST + 1
+            MENUITEM "&Bamini (Tamil)...", IDM_OPENOLD_FIRST + 2
+            MENUITEM "Bi&joy or SutonnyMJ (Bengali)...", IDM_OPENOLD_FIRST + 3
+        END
+        MENUITEM "&Save\tCtrl+S", IDM_SAVE
+        MENUITEM "Save &as...\tCtrl+Shift+S", IDM_SAVEAS
+        MENUITEM "&Export to Word (.docx)...\tCtrl+Shift+E", IDM_EXPORTDOCX
+        POPUP "En&coding"
+        BEGIN
+            MENUITEM "&UTF-8", IDM_ENC_FIRST + 0
+            MENUITEM "UTF-8 with &BOM", IDM_ENC_FIRST + 1
+            MENUITEM "UTF-16 &LE", IDM_ENC_FIRST + 2
+            MENUITEM "UTF-16 B&E", IDM_ENC_FIRST + 3
+            MENUITEM "&ANSI (Windows code page)", IDM_ENC_FIRST + 4
+        END
+        POPUP "&Recent files"
+        BEGIN
+            MENUITEM "(none)", IDM_RECENT_NONE, GRAYED
+        END
+        MENUITEM SEPARATOR
+        MENUITEM "&Print...\tCtrl+P", IDM_PRINT
+        MENUITEM SEPARATOR
+        MENUITEM "E&xit\tAlt+F4", IDM_EXIT
+    END
+    POPUP "&Edit"
+    BEGIN
+        MENUITEM "&Undo\tCtrl+Z", IDM_UNDO
+        MENUITEM "&Redo\tCtrl+Y", IDM_REDO
+        MENUITEM SEPARATOR
+        MENUITEM "Cu&t\tCtrl+X", IDM_CUT
+        MENUITEM "&Copy\tCtrl+C", IDM_COPY
+        MENUITEM "&Paste\tCtrl+V", IDM_PASTE
+        MENUITEM "De&lete\tDel", IDM_DELETE
+        MENUITEM SEPARATOR
+        MENUITEM "&Find...\tCtrl+F", IDM_FIND
+        MENUITEM "Find &next\tF3", IDM_FINDNEXT
+        MENUITEM "Find pre&vious\tShift+F3", IDM_FINDPREV
+        MENUITEM "R&eplace...\tCtrl+H", IDM_REPLACE
+        MENUITEM "&Go to line...\tCtrl+G", IDM_GOTO
+        MENUITEM SEPARATOR
+        MENUITEM "Select &all\tCtrl+A", IDM_SELECTALL
+        MENUITEM "Time/&Date\tF5", IDM_TIMEDATE
+    END
+    POPUP "F&ormat"
+    BEGIN
+        MENUITEM "&Word wrap", IDM_WORDWRAP
+        MENUITEM "&Font...", IDM_FONT
+    END
+    POPUP "&View"
+    BEGIN
+        MENUITEM "Zoom &in\tCtrl+Plus", IDM_ZOOMIN
+        MENUITEM "Zoom &out\tCtrl+Minus", IDM_ZOOMOUT
+        MENUITEM "&Restore default zoom\tCtrl+0", IDM_ZOOMRESET
+        MENUITEM SEPARATOR
+        MENUITEM "&Status bar", IDM_STATUSBAR
+        MENUITEM "Always on &top\tCtrl+Shift+T", IDM_ONTOP
+        MENUITEM SEPARATOR
+        MENUITEM "Say &where I am\tCtrl+Shift+W", IDM_WHERE
+    END
+    POPUP "&Language"
+    BEGIN
+        POPUP "Select &language"
+        BEGIN
+            MENUITEM "&English", IDM_LANG_ENGLISH
+        END
+        MENUITEM "&Switch between English and the last language", IDM_LANG_TOGGLE
+        MENUITEM "&Next language\tCtrl+F12", IDM_LANG_NEXT
+        MENUITEM "&Previous language\tCtrl+Shift+F12", IDM_LANG_PREV
+        MENUITEM SEPARATOR
+        MENUITEM "Next page of language shor&tcuts\tAlt+Minus", IDM_LANG_PAGE
+        MENUITEM "Set up language shortcuts (&Alt+1 to Alt+0)...", IDM_SLOTS
+        MENUITEM SEPARATOR
+        MENUITEM "&Change the keyboard layout of this language", IDM_KEYS_EDIT
+        MENUITEM "&Reload the changed keyboard layout", IDM_KEYS_RELOAD
+        MENUITEM "Show all &keyboard layouts", IDM_KEYS_PAGE
+    END
+    POPUP "&Tools"
+    BEGIN
+        POPUP "Convert old-&font (ANSI) text to Unicode"
+        BEGIN
+            MENUITEM "&Old font of the current language\tCtrl+Shift+U", IDM_CONV_LEGACY
+            MENUITEM SEPARATOR
+            MENUITEM "&Nudi or Baraha (Kannada)", IDM_CONV_FIRST + 0
+            MENUITEM "&Kruti Dev or DevLys 010 (Hindi, Marathi, Sanskrit)", IDM_CONV_FIRST + 1
+            MENUITEM "&Bamini (Tamil)", IDM_CONV_FIRST + 2
+            MENUITEM "Bi&joy or SutonnyMJ (Bengali)", IDM_CONV_FIRST + 3
+        END
+        MENUITEM "Digits to &0-9", IDM_DIGITS_ASCII
+        MENUITEM "Digits to the &language's digits", IDM_DIGITS_SCRIPT
+        MENUITEM "&Word count\tCtrl+Shift+C", IDM_WORDCOUNT
+        MENUITEM SEPARATOR
+        MENUITEM "&Settings...", IDM_SETTINGS
+    END
+    POPUP "&Help"
+    BEGIN
+        MENUITEM "&User manual\tF1", IDM_MANUAL
+        MENUITEM "&About Sulekhanee Editor", IDM_ABOUT
+    END
+END
+
+IDD_GOTO DIALOGEX 0, 0, 200, 62
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_SHELLFONT
+CAPTION "Go to line"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "&Line number:", IDC_GOTO_LABEL, 7, 9, 70, 10
+    EDITTEXT        IDC_GOTO_LINE, 80, 7, 113, 13, ES_NUMBER | ES_AUTOHSCROLL | WS_TABSTOP
+    DEFPUSHBUTTON   "Go", IDOK, 89, 40, 50, 16
+    PUSHBUTTON      "Cancel", IDCANCEL, 143, 40, 50, 16
+END
+
+IDD_SETTINGS DIALOGEX 0, 0, 380, 252
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_SHELLFONT
+CAPTION "Sulekhanee Editor settings"
+FONT 9, "Segoe UI"
+BEGIN
+    GROUPBOX        "Languages and shortcuts", IDC_S_GROUP_LANG, 7, 4, 366, 94
+    LTEXT           "Language when the editor &starts:", IDC_S_START_LABEL, 14, 18, 170, 10
+    COMBOBOX        IDC_S_START, 188, 16, 178, 120, CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL
+    LTEXT           "S&witch English and language with:", IDC_S_TOGGLE_LABEL, 14, 36, 170, 10
+    COMBOBOX        IDC_S_TOGGLE, 188, 34, 178, 80, CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL
+    LTEXT           "Keyboard layout for &English:", IDC_S_ENGLISH_LABEL, 14, 54, 170, 10
+    COMBOBOX        IDC_S_ENGLISH, 188, 52, 178, 80, CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL
+    PUSHBUTTON      "Language shortcuts (&Alt+1 to Alt+0)...", IDC_S_SLOTS, 14, 74, 180, 16, WS_TABSTOP
+    GROUPBOX        "Files", IDC_S_GROUP_FILES, 7, 102, 366, 30
+    LTEXT           "Save new &files in this encoding:", IDC_S_ENC_LABEL, 14, 116, 170, 10
+    COMBOBOX        IDC_S_ENC, 188, 114, 178, 80, CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL
+    GROUPBOX        "Speech and window", IDC_S_GROUP_SPEECH, 7, 136, 366, 76
+    AUTOCHECKBOX    "Say the language &name when it changes", IDC_S_ANNOUNCE, 14, 150, 352, 10
+    LTEXT           "S&peak messages through:", IDC_S_SPEECH_LABEL, 14, 168, 170, 10
+    COMBOBOX        IDC_S_SPEECH, 188, 166, 178, 80, CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL
+    AUTOCHECKBOX    "Keep the editor window always on &top", IDC_S_ONTOP, 14, 186, 352, 10
+    LTEXT           "These settings are for Sulekhanee Editor only. They do not change the Sulekhanee keyboards in Windows or any other program.", IDC_S_HINT, 7, 216, 250, 30
+    DEFPUSHBUTTON   "OK", IDOK, 269, 230, 50, 16
+    PUSHBUTTON      "Cancel", IDCANCEL, 323, 230, 50, 16
+END
+
+IDD_SLOTS DIALOGEX 0, 0, 280, 236
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_SHELLFONT
+CAPTION "Language shortcuts (Alt+1 to Alt+0)"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "Press Alt with a number (1 to 0) to switch to a language. Alt+Minus goes to the next page of 10 shortcuts. Pick a shortcut in the list, then choose its language.", IDC_SL_HINT, 7, 6, 266, 20
+    LTEXT           "&Shortcuts:", IDC_SL_LIST_LABEL, 7, 30, 120, 10
+    LISTBOX         IDC_SL_LIST, 7, 41, 266, 120, LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP | WS_BORDER
+    LTEXT           "&Language for this shortcut:", IDC_SL_LANG_LABEL, 7, 168, 120, 10
+    COMBOBOX        IDC_SL_LANG, 130, 166, 143, 160, CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL
+    PUSHBUTTON      "&Restore the default shortcuts", IDC_SL_DEFAULTS, 7, 190, 130, 16, WS_TABSTOP
+    DEFPUSHBUTTON   "OK", IDOK, 169, 214, 50, 16
+    PUSHBUTTON      "Cancel", IDCANCEL, 223, 214, 50, 16
+END
+
+1 VERSIONINFO
+FILEVERSION SK_VERSION_NUM
+PRODUCTVERSION SK_VERSION_NUM
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", SK_PUBLISHER
+            VALUE "FileDescription", "Sulekhanee Editor"
+            VALUE "FileVersion", SK_VERSION_STR
+            VALUE "InternalName", "SulekhaneeEditor"
+            VALUE "OriginalFilename", "SulekhaneeEditor.exe"
+            VALUE "ProductName", SK_PRODUCT_NAME
+            VALUE "ProductVersion", SK_VERSION_STR
+            VALUE "LegalCopyright", "GPL-3.0-or-later"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

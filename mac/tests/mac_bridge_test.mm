@@ -73,6 +73,71 @@ int main() {
         SulekhaneeEngineDestroy(sa);
     }
 
+    // Sanskrit and Hindi: . types danda, and a second . right after it turns it into a
+    // double danda (D32): the key removes one character before the caret.
+    for (const char *id : {"SA", "HI"}) {
+        SulekhaneeEngineRef eng = SulekhaneeEngineCreate(id);
+        std::u16string doc;
+        TypeSeq(eng, kVK_ANSI_K, false, false, false, doc);
+        TypeSeq(eng, kVK_ANSI_Period, false, false, false, doc);
+        assert(doc == u"\u0915\u0964");
+        TypeSeq(eng, kVK_ANSI_Period, false, false, false, doc);
+        assert(doc == u"\u0915\u0965");
+        SulekhaneeEngineDestroy(eng);
+    }
+
+    // Sanskrit: avagraha also after the sign of aa (D33): k + Shift+a + a -> काऽ
+    {
+        SulekhaneeEngineRef sa = SulekhaneeEngineCreate("SA");
+        std::u16string doc;
+        TypeSeq(sa, kVK_ANSI_K, false, false, false, doc);
+        TypeSeq(sa, kVK_ANSI_A, true, false, false, doc);
+        TypeSeq(sa, kVK_ANSI_A, false, false, false, doc);
+        assert(doc == u"\u0915\u093E\u093D");
+        SulekhaneeEngineDestroy(sa);
+    }
+
+    // Kannada: curly quotes, and the plain ones on Caps Lock (D33)
+    {
+        SulekhaneeEngineRef kn = SulekhaneeEngineCreate("KN");
+        std::u16string doc;
+        TypeSeq(kn, kVK_ANSI_Quote, true, false, false, doc);
+        TypeSeq(kn, kVK_ANSI_Quote, false, false, true, doc);
+        assert(doc == u"\u201D'");
+        SulekhaneeEngineDestroy(kn);
+    }
+
+    // The memory of typed text (D37), through the bridge: ಕ, Space, and an app that still
+    // reports the caret from before the Space: e gives the standalone ಎ.
+    {
+        SulekhaneeEngineRef kn = SulekhaneeEngineCreate("KN");
+        SulekhaneeMemoryRef mem = SulekhaneeMemoryCreate();
+        const uint16_t ka = 0x0C95;
+        SulekhaneeMemoryTyped(mem, 0, 0, nullptr, 0, 0, &ka, 1, 1.0);
+        SulekhaneeMemoryBoundary(mem, 1, 1.1);
+        SulekhaneeContext c = SulekhaneeMemoryContext(mem, 1, 1.2);
+        assert(c.fromMemory && c.caret == 2);
+        SulekhaneeKeyResult r = SulekhaneeEngineOnKey(kn, kVK_ANSI_E, false, false, false, c.beforeUtf16, c.beforeLen);
+        assert(r.handled && r.textLen == 1 && r.textUtf16[0] == 0x0C8E);
+        SulekhaneeMemoryClear(mem);
+        assert(!SulekhaneeMemoryContext(mem, 1, 1.2).fromMemory);
+
+        // a spreadsheet cell: ಕ opens the cell's text box, and Shift+A there gives ಕಾ, not ಕಆ
+        SulekhaneeKeyResult k = SulekhaneeEngineOnKey(kn, kVK_ANSI_K, false, false, false, nullptr, 0);
+        assert(k.handled && k.textLen == 1 && k.textUtf16[0] == ka);
+        SulekhaneeMemoryTyped(mem, -1, -1, nullptr, 0, 0, k.textUtf16, k.textLen, 2.0);
+        SulekhaneeEngineReset(kn);
+        SulekhaneeMemoryFocusChanged(mem, true, 2.01);
+        c = SulekhaneeMemoryContext(mem, -1, 4.0);
+        assert(c.fromMemory && c.beforeLen == 1);
+        k = SulekhaneeEngineOnKey(kn, kVK_ANSI_A, true, false, false, c.beforeUtf16, c.beforeLen);
+        assert(k.handled && k.textLen == 1 && k.textUtf16[0] == 0x0CBE);
+        SulekhaneeMemoryFocusChanged(mem, false, 4.0);
+        assert(SulekhaneeMemoryContext(mem, -1, 4.0).beforeLen == 0);
+        SulekhaneeMemoryDestroy(mem);
+        SulekhaneeEngineDestroy(kn);
+    }
+
     // Custom keys reload + Option (AltGr) layer
     {
         SulekhaneeEngineRef hi = SulekhaneeEngineCreate("HI");

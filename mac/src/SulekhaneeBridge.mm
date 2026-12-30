@@ -11,6 +11,7 @@
 #include "customkeys.h"
 #include "engine.h"
 #include "layout.h"
+#include "typing_memory.h"
 
 #include "tables_as.h"
 #include "tables_bn.h"
@@ -252,6 +253,76 @@ SulekhaneeKeyResult SulekhaneeEngineOnKey(SulekhaneeEngineRef engine,
     result.textUtf16[copyLen] = 0;
     result.textLen = static_cast<uint32_t>(copyLen);
     return result;
+}
+
+struct SulekhaneeMemoryOpaque {
+    sulekhani::mac::TypingMemory memory;
+};
+
+SulekhaneeMemoryRef SulekhaneeMemoryCreate(void) {
+    return new SulekhaneeMemoryOpaque;
+}
+
+void SulekhaneeMemoryDestroy(SulekhaneeMemoryRef memory) {
+    delete memory;
+}
+
+void SulekhaneeMemoryClear(SulekhaneeMemoryRef memory) {
+    if (memory) memory->memory.Clear();
+}
+
+void SulekhaneeMemoryFocusChanged(SulekhaneeMemoryRef memory, bool sameApp, double now) {
+    if (memory) memory->memory.FocusChanged(sameApp, now);
+}
+
+static void SetBefore(SulekhaneeContext *c, const std::u16string &before) {
+    c->beforeLen = static_cast<uint32_t>(before.size());
+    for (size_t i = 0; i < before.size(); ++i) c->beforeUtf16[i] = static_cast<uint16_t>(before[i]);
+}
+
+SulekhaneeContext SulekhaneeMemoryContext(SulekhaneeMemoryRef memory, int64_t docCaret, double now) {
+    SulekhaneeContext c{};
+    c.caret = docCaret;
+    if (!memory) return c;
+    std::u16string before;
+    c.fromMemory = memory->memory.Context(docCaret, now, &before, &c.caret);
+    SetBefore(&c, before);
+    return c;
+}
+
+SulekhaneeContext SulekhaneeMemoryUnreadable(SulekhaneeMemoryRef memory, int64_t docCaret) {
+    SulekhaneeContext c{};
+    c.caret = docCaret;
+    if (!memory) return c;
+    const std::u16string before = memory->memory.Unreadable(docCaret);
+    c.fromMemory = !before.empty();
+    SetBefore(&c, before);
+    return c;
+}
+
+static std::u16string ToU16(const uint16_t *s, size_t n) {
+    return s && n ? std::u16string(reinterpret_cast<const char16_t *>(s), n) : std::u16string();
+}
+
+void SulekhaneeMemoryTyped(SulekhaneeMemoryRef memory,
+                           int64_t docCaret,
+                           int64_t caret,
+                           const uint16_t *beforeUtf16,
+                           size_t beforeLen,
+                           uint32_t deleted,
+                           const uint16_t *textUtf16,
+                           size_t textLen,
+                           double now) {
+    if (!memory) return;
+    memory->memory.Typed(docCaret, caret, ToU16(beforeUtf16, beforeLen), deleted, ToU16(textUtf16, textLen), now);
+}
+
+void SulekhaneeMemoryBoundary(SulekhaneeMemoryRef memory, int64_t docCaret, double now) {
+    if (memory) memory->memory.Boundary(docCaret, now);
+}
+
+void SulekhaneeMemoryBackspace(SulekhaneeMemoryRef memory) {
+    if (memory) memory->memory.Backspace();
 }
 
 uint8_t SulekhaneeMacKeyCodeToScanCode(uint16_t macKeyCode) {

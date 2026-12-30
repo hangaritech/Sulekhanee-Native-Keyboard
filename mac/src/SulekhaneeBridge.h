@@ -57,6 +57,37 @@ SulekhaneeKeyResult SulekhaneeEngineOnKey(SulekhaneeEngineRef engine,
                                           const uint16_t *beforeUtf16,
                                           size_t beforeLen);
 
+// The memory of what was typed just before the caret (typing_memory.h). `docCaret` is the
+// caret position the app reports, or -1 when it reports none; times are in seconds.
+typedef struct SulekhaneeMemoryOpaque *SulekhaneeMemoryRef;
+
+typedef struct {
+    bool fromMemory;         // false: read the text before `caret` from the document
+    int64_t caret;           // where the caret is, or -1 when nobody knows
+    uint16_t beforeUtf16[2];
+    uint32_t beforeLen;
+} SulekhaneeContext;
+
+SulekhaneeMemoryRef SulekhaneeMemoryCreate(void);
+void SulekhaneeMemoryDestroy(SulekhaneeMemoryRef memory);
+void SulekhaneeMemoryClear(SulekhaneeMemoryRef memory);
+// Another text box gets the keys, or the app ends the input (a spreadsheet cell opens).
+void SulekhaneeMemoryFocusChanged(SulekhaneeMemoryRef memory, bool sameApp, double now);
+SulekhaneeContext SulekhaneeMemoryContext(SulekhaneeMemoryRef memory, int64_t docCaret, double now);
+// For an app that reports the caret but gives no text before it.
+SulekhaneeContext SulekhaneeMemoryUnreadable(SulekhaneeMemoryRef memory, int64_t docCaret);
+void SulekhaneeMemoryTyped(SulekhaneeMemoryRef memory,
+                           int64_t docCaret,
+                           int64_t caret,
+                           const uint16_t *beforeUtf16,
+                           size_t beforeLen,
+                           uint32_t deleted,
+                           const uint16_t *textUtf16,
+                           size_t textLen,
+                           double now);
+void SulekhaneeMemoryBoundary(SulekhaneeMemoryRef memory, int64_t docCaret, double now);
+void SulekhaneeMemoryBackspace(SulekhaneeMemoryRef memory);
+
 // Map a Mac CGKeyCode to Windows scan code (0 if unmapped).
 uint8_t SulekhaneeMacKeyCodeToScanCode(uint16_t macKeyCode);
 

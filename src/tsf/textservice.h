@@ -82,7 +82,14 @@ public:
 
     enum class WriteMode { Plain, Composition, WmChar };
     WriteMode ChooseWriteMode(bool shadowContext, bool chromium) const;
-    bool InjectReplace(unsigned count, const std::u16string& text);
+    bool InjectReplace(unsigned count, const std::u16string& text, unsigned sc);
+    // The text that replaces what our injected Backspaces remove: posted as WM_CHAR once
+    // the app has taken the last of them (a Unicode keystroke loses its character in
+    // IMM32 windows such as Edit, RichEdit, Scintilla and Word).
+    void PostTextAfterBackspace();
+    std::u16string afterBackspaceText_;
+    HWND afterBackspaceHwnd_ = nullptr;
+    unsigned afterBackspaceSc_ = 0;
     // D18: writes a key the engine handles without a TSF edit (no usable context,
     // or the edit session was refused), so it never reaches the keyboard layout.
     bool WriteWithoutContext(ITfContext* ctx, const sulekhani::KeyInput& key);
@@ -102,6 +109,10 @@ private:
     bool IsContextUsable(ITfContext* ctx) const;
     void NoteUnhandledKey(WPARAM vk);
     void Disarm();
+    // D39: Excel's cell editor is another window than the sheet.
+    static bool IsExcelWindow(HWND h);
+    void DisarmForFocusChange();
+    void ResumeInCellEditor(ITfContext* ctx);
     bool CaretMatches(LONG acp) const;
     static LRESULT CALLBACK MouseProc(int code, WPARAM wp, LPARAM lp);
     static LRESULT CALLBACK GetMsgProc(int code, WPARAM wp, LPARAM lp);
@@ -125,6 +136,9 @@ private:
     LONG runStartAcp_ = -1;           // caret before the first write of this run
     bool backspaceSeen_ = false;      // app-handled Backspace since our last write
     std::u16string recent_;           // last characters we wrote in this run (max 8)
+    HWND typedHwnd_ = nullptr;        // the window that had the focus at our last write
+    std::u16string cellText_;         // D39: typed in an Excel sheet just before the focus moved
+    HWND cellRoot_ = nullptr;         // the Excel window it was typed in
     HHOOK mouseHook_ = nullptr;       // thread-local: a click moves the caret
     HHOOK msgHook_ = nullptr;         // thread-local: keys the sink never sees, Backspace
     ITfComposition* pendingComp_ = nullptr;  // open word composition (document-based apps)

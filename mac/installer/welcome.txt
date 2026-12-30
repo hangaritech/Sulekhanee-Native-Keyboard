@@ -7,10 +7,12 @@ Thirteen Indian languages with smart vowel/matra switching, automatic Sanskrit a
   Bengali · Assamese · Odia
 
 Credits:
-  Developer (Windows, main author): Dr. Narayan Raikar
-  Converted to Mac by: Dr. Gopalakrishna Hangari
+  macOS version: Dr. Gopalakrishna Hangari
+  Sulekhanee and its Windows version (main author): Dr. Narayan Raikar
 
 After installation:
 1. Open System Settings -> Keyboard -> Input Sources -> Edit...
 2. Click '+' and search "Sulekhanee" to add your languages.
 3. Switch keyboards from the menu bar Input menu (or Control+Space / Globe key).
+
+Sulekhanee Editor, a text editor for all these languages, is in your Applications folder.

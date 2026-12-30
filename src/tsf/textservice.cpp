@@ -219,9 +219,23 @@ LRESULT CALLBACK CTextService::MouseProc(int code, WPARAM wp, LPARAM lp) {
 LRESULT CALLBACK CTextService::GetMsgProc(int code, WPARAM wp, LPARAM lp) {
     if (code == HC_ACTION && wp == PM_REMOVE && t_service) {
         const MSG* m = reinterpret_cast<const MSG*>(lp);
+        if (m && (m->message == WM_CHAR || (m->message == WM_KEYDOWN && m->wParam == VK_PACKET)))
+            DBG("msg %s %04X", m->message == WM_CHAR ? "WM_CHAR" : "KEYDOWN VK_PACKET", (unsigned)m->wParam);
+        // D32 / extension key: the app now takes the character of our last injected
+        // Backspace, so the text that replaces the removed characters comes right after it.
+        if (m && m->message == WM_CHAR && m->wParam == 8 && t_service->injectedBackspaces_ == 0)
+            t_service->PostTextAfterBackspace();
         if (m && (m->message == WM_KEYDOWN || m->message == WM_SYSKEYDOWN)) {
             CTextService* s = t_service;
             WPARAM vk = m->wParam;
+            // An app that never turned our Backspace into a character: the waiting
+            // text still lands before this key does anything.
+            if (s->injectedBackspaces_ == 0) s->PostTextAfterBackspace();
+            if (!s->cellText_.empty()) {
+                ITfContext* c = s->FocusContext();
+                s->ResumeInCellEditor(c);
+                SafeRelease(c);
+            }
             s->UpdateLayoutAssist();
             const KeyInput key = s->MakeKey(vk, m->lParam);
             if (s->passVk_ && vk == s->passVk_) {
@@ -402,6 +416,18 @@ void CTextService::NoteUnhandledKey(WPARAM vk) {
         return;
     }
     Disarm();  // R3.3: Space, Enter, Tab, arrows, shortcuts end the syllable
+    // D37: Space, Enter and Tab put a known word boundary before the caret. Remember
+    // it: Chromium apps (Chrome, Edge, Electron) update their TSF document a little
+    // later, so right after Space the document could still show the consonant
+    // before it, and the next vowel key wrote a matra instead of the vowel.
+    if ((vk == VK_SPACE || vk == VK_RETURN || vk == VK_TAB) && GetKeyState(VK_CONTROL) >= 0 &&
+        GetKeyState(VK_MENU) >= 0) {
+        armedCtx_ = FocusContext();  // AddRef'd (or null)
+        armed_ = armedCtx_ != nullptr;
+        typedHwnd_ = GetFocus();
+        if (armed_) recent_ = u" ";
+        DBG("word boundary (vk=%02X)", (unsigned)vk);
+    }
 }
 
 void CTextService::OnBackspace() {
@@ -422,7 +448,55 @@ void CTextService::Disarm() {
     lastAcp_ = runStartAcp_ = -1;
     backspaceSeen_ = false;
     recent_.clear();
+    cellText_.clear();
     engine_.Reset();
+}
+
+// Excel's own windows: the sheet (EXCEL7), the cell editor (EXCEL6), the formula bar (EXCEL<).
+bool CTextService::IsExcelWindow(HWND h) {
+    if (!h) return false;
+    wchar_t cls[64] = {};
+    GetClassNameW(h, cls, 64);
+    return wcsncmp(cls, L"EXCEL", 5) == 0;
+}
+
+// D39: the first character typed on an Excel sheet opens the cell editor, another window,
+// and the focus moves there with that character. What was typed on the sheet is kept until
+// the next key, which either comes to the editor (ResumeInCellEditor) or forgets it. Keys
+// that move the caret and clicks forget it too (Disarm). TSF can report the change in
+// several steps, so nothing is decided here.
+void CTextService::DisarmForFocusChange() {
+    std::u16string text;
+    HWND root = nullptr;
+    if (armed_) {
+        wchar_t cls[64] = {};
+        if (typedHwnd_) GetClassNameW(typedHwnd_, cls, 64);
+        if (lstrcmpW(cls, L"EXCEL7") == 0) {
+            text = recent_;
+            root = GetAncestor(typedHwnd_, GA_ROOT);
+        }
+    } else {
+        text.swap(cellText_);
+        root = cellRoot_;
+    }
+    Disarm();
+    cellText_.swap(text);
+    cellRoot_ = root;
+}
+
+void CTextService::ResumeInCellEditor(ITfContext* ctx) {
+    if (cellText_.empty()) return;
+    std::u16string text;
+    text.swap(cellText_);
+    HWND focus = GetFocus();
+    if (armed_ || !IsExcelWindow(focus) || GetAncestor(focus, GA_ROOT) != cellRoot_) return;
+    SafeRelease(armedCtx_);
+    armedCtx_ = ctx;
+    if (armedCtx_) armedCtx_->AddRef();
+    armed_ = true;
+    recent_ = text;
+    typedHwnd_ = focus;
+    DBG("resumed in the Excel cell editor: %u chars", (unsigned)recent_.size());
 }
 
 bool CTextService::CaretMatches(LONG acp) const {
@@ -435,7 +509,7 @@ bool CTextService::CaretMatches(LONG acp) const {
 STDMETHODIMP CTextService::OnSetFocus(BOOL foreground) {
     (void)foreground;
     DBG("KeySink OnSetFocus %d", (int)foreground);
-    Disarm();
+    DisarmForFocusChange();
     if (foreground) LoadMyKeys();
     return S_OK;
 }
@@ -443,7 +517,11 @@ STDMETHODIMP CTextService::OnSetFocus(BOOL foreground) {
 STDMETHODIMP CTextService::OnTestKeyDown(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL* eaten) {
     if (!eaten) return E_INVALIDARG;
     *eaten = FALSE;
-    if (wp == VK_PACKET) return S_OK;  // Unicode input passes through untouched
+    if (wp == VK_PACKET) {
+        DBG("OnTestKeyDown VK_PACKET");
+        return S_OK;  // Unicode input passes through untouched
+    }
+    ResumeInCellEditor(ctx);
     if (!IsContextUsable(ctx)) {
         // D18: with our layout active, a vowel key must not reach it (it would
         // type the matra); OnKeyDown writes it without a context. Fields that
@@ -515,6 +593,7 @@ void CTextService::RecordTyped(ITfContext* ctx, const std::u16string& text) {
     recent_ += text;
     if (recent_.size() > 8) recent_.erase(0, recent_.size() - 8);
     armed_ = true;
+    typedHwnd_ = GetFocus();
     lastAcp_ = -1;  // the app moves the caret itself
     backspaceSeen_ = false;
     DBG("  layout typed %u chars [%04X]", (unsigned)text.size(), text.empty() ? 0u : (unsigned)text[0]);
@@ -752,9 +831,14 @@ bool CTextService::IsWmCharWindow(HWND h) {
     return lstrcmpW(cls, L"_WwG") == 0;  // Microsoft Word document window
 }
 
-// Removes `count` characters before the caret and types `text`, as keystrokes:
-// Backspace, then Unicode keystrokes (VK_PACKET, which this service passes on).
-bool CTextService::InjectReplace(unsigned count, const std::u16string& text) {
+// Removes `count` characters before the caret and types `text`: Backspace
+// keystrokes, then - once the app has taken the last one - `text` as WM_CHAR
+// (PostTextAfterBackspace). Unicode keystrokes (VK_PACKET) lose their character
+// in IMM32 windows (Edit, RichEdit, Scintilla, Word: seen in the live test, D32),
+// and a WM_CHAR posted now would arrive before the Backspace.
+bool CTextService::InjectReplace(unsigned count, const std::u16string& text, unsigned sc) {
+    if (count == 0) return false;
+    PostTextAfterBackspace();  // an earlier replacement still waiting: deliver it first
     std::vector<INPUT> in;
     auto add = [&](WORD vk, WORD scan, DWORD flags) {
         INPUT i = {};
@@ -768,19 +852,28 @@ bool CTextService::InjectReplace(unsigned count, const std::u16string& text) {
         add(VK_BACK, static_cast<WORD>(MapVirtualKeyW(VK_BACK, MAPVK_VK_TO_VSC)), 0);
         add(VK_BACK, static_cast<WORD>(MapVirtualKeyW(VK_BACK, MAPVK_VK_TO_VSC)), KEYEVENTF_KEYUP);
     }
-    for (char16_t ch : text) {
-        add(0, ch, KEYEVENTF_UNICODE);
-        add(0, ch, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP);
-    }
     injectedBackspaces_ += count;
     UINT sent = SendInput(static_cast<UINT>(in.size()), in.data(), sizeof(INPUT));
-    DBG("  injected %u backspace(s) + %u chars, sent %u/%u", count, (unsigned)text.size(), sent,
+    DBG("  injected %u backspace(s), %u chars to follow, sent %u/%u", count, (unsigned)text.size(), sent,
         (unsigned)in.size());
     if (sent != in.size()) {
         injectedBackspaces_ = 0;
         return false;
     }
+    afterBackspaceText_ = text;
+    afterBackspaceHwnd_ = GetFocus();
+    afterBackspaceSc_ = sc;
     return true;
+}
+
+void CTextService::PostTextAfterBackspace() {
+    if (afterBackspaceText_.empty()) return;
+    HWND h = afterBackspaceHwnd_;
+    for (char16_t ch : afterBackspaceText_)
+        PostMessageW(h, WM_CHAR, static_cast<WPARAM>(ch), 1 | (static_cast<LPARAM>(afterBackspaceSc_) << 16));
+    DBG("  posted %u chars after the backspace", (unsigned)afterBackspaceText_.size());
+    afterBackspaceText_.clear();
+    afterBackspaceHwnd_ = nullptr;
 }
 
 ITfContext* CTextService::FocusContext() const {
@@ -812,7 +905,7 @@ bool CTextService::WriteWithoutContext(ITfContext* ctx, const KeyInput& key) {
     if (!res.handled) return false;
     bool ok = true;
     if (res.deleteBefore) {
-        ok = InjectReplace(res.deleteBefore, res.text);
+        ok = InjectReplace(res.deleteBefore, res.text, key.sc);
     } else {
         for (char16_t ch : res.text)
             if (!PostMessageW(focus, WM_CHAR, static_cast<WPARAM>(ch), 1 | (static_cast<LPARAM>(key.sc) << 16)))
@@ -833,6 +926,7 @@ bool CTextService::WriteWithoutContext(ITfContext* ctx, const KeyInput& key) {
     recent_ += res.text;
     if (recent_.size() > 8) recent_.erase(0, recent_.size() - 8);
     armed_ = true;
+    typedHwnd_ = focus;
     lastAcp_ = -1;  // the app moves the caret itself
     backspaceSeen_ = false;
     return true;
@@ -1036,6 +1130,9 @@ HRESULT CTextService::ReadCaret(TfEditCookie ec, ITfContext* ctx, CaretInfo* ci)
             before = continues ? recent_.substr(recent_.size() > 2 ? recent_.size() - 2 : 0) : docBefore;
         } else if (!shadowContext) {
             before = docBefore;
+            // D39: a cell editor that has just opened may not show its first character yet
+            if (before.empty() && continues && IsExcelWindow(GetFocus()))
+                before = recent_.substr(recent_.size() > 2 ? recent_.size() - 2 : 0);
         } else if (ReadBeforeFromControl(&before)) {
             // Edit / RichEdit control told us
         } else if (continues) {
@@ -1132,7 +1229,7 @@ HRESULT CTextService::DoKey(TfEditCookie ec, ITfContext* ctx, const KeyInput& ke
                 del->SetText(ec, 0, L"", 0);
             SafeRelease(del);
         } else {
-            injected = InjectReplace(res.deleteBefore, res.text);
+            injected = InjectReplace(res.deleteBefore, res.text, key.sc);
         }
     }
     bool posted = false;
@@ -1186,6 +1283,7 @@ HRESULT CTextService::DoKey(TfEditCookie ec, ITfContext* ctx, const KeyInput& ke
     recent_ += res.text;
     if (recent_.size() > 8) recent_.erase(0, recent_.size() - 8);
     armed_ = true;
+    typedHwnd_ = GetFocus();
     lastAcp_ = RangeStartAcp(caret);
     DBG("  wrote, caret acp now %ld", lastAcp_);
     backspaceSeen_ = false;
@@ -1204,12 +1302,12 @@ STDMETHODIMP CTextService::OnSetFocus(ITfDocumentMgr* f, ITfDocumentMgr* p) {
     (void)p;
     DBG("ThreadMgr OnSetFocus %p <- %p", (void*)f, (void*)p);
     FlushPendingComposition();
-    Disarm();
+    DisarmForFocusChange();
     LoadMyKeys();  // D21: changes saved in Settings work when a window gets the focus
     return S_OK;
 }
 STDMETHODIMP CTextService::OnPushContext(ITfContext*) { return S_OK; }
 STDMETHODIMP CTextService::OnPopContext(ITfContext*) {
-    Disarm();
+    DisarmForFocusChange();
     return S_OK;
 }

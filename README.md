@@ -1,72 +1,155 @@
 # Sulekhanee Native Keyboard
 
-Simple, fast keyboards for Windows 10 and 11 for everyone who writes Indian languages,
-made especially for typing **Sanskrit** comfortably. Thirteen languages:
+Sulekhanee is a free set of keyboards for typing Indian languages on Windows 10 and 11, and on
+macOS 12 or later. One key types both forms of a vowel, so there is less to learn and typing
+stays simple. It is made for everyone who writes Indian languages, works with screen readers
+such as NVDA and VoiceOver, and is especially comfortable for typing Sanskrit.
 
-संस्कृतम् Sanskrit · ಕನ್ನಡ Kannada · हिन्दी Hindi · मराठी Marathi · कोंकणी Konkani ·
-తెలుగు Telugu · தமிழ் Tamil · മലയാളം Malayalam · ਪੰਜਾਬੀ Punjabi · ગુજરાતી Gujarati ·
-বাংলা Bengali · অসমীয়া Assamese · ଓଡ଼ିଆ Odia
+**The macOS version was made by Dr. Gopalakrishna Hangari**, with the Windows version of
+Sulekhanee by Dr. Narayan Raikar as the reference. This repository is the home of the macOS
+version.
 
-## The idea
-One key gives a vowel. After a consonant it writes the vowel sign (matra), anywhere else
-the standalone vowel: <kbd>k</kbd> <kbd>e</kbd> = ಕೆ, <kbd>e</kbd> = ಎ. No dead keys, no
-composition windows, no pop-up word lists: you simply type and the right letter appears.
+It has keyboards for thirteen languages: Sanskrit (संस्कृतम्), Kannada (ಕನ್ನಡ), Hindi (हिन्दी),
+Marathi (मराठी), Konkani (कोंकणी), Telugu (తెలుగు), Tamil (தமிழ்), Malayalam (മലയാളം),
+Punjabi (ਪੰਜਾਬੀ), Gujarati (ગુજરાતી), Bengali (বাংলা), Assamese (অসমীয়া) and Odia (ଓଡ଼ିଆ).
 
-## Made for Sanskrit
-- Sanskrit has its own layout, designed by the authors for Sanskrit texts, with all its
-  letters on the keyboard (ऋ ॠ and the other vowels, anusvara, visarga).
-- **Avagraha (ऽ) comes by itself**: press <kbd>a</kbd> right after ए / ओ or their signs
-  (े ो) and you get ऽ, as Sanskrit needs: <kbd>s</kbd> <kbd>o</kbd> <kbd>a</kbd> = सोऽ
-  (सोऽहम्). No special key to remember.
-- **Sanskrit in Kannada script** works the same way: <kbd>a</kbd> after ಏ ಓ (and ಎ ಒ) gives
-  ಽ, so Sanskrit texts can be typed in Kannada letters too.
+## Getting started
 
-## For every language
-- Kannada and Sanskrit use the authors' own layouts; the other languages follow the
-  reference keyboard charts ([docs/KEYBOARDS.html](docs/KEYBOARDS.html) lists every key).
-- Works in every app (Word, Chrome/Edge, Notepad, ...), in 64- and 32-bit programs.
-- Change any key yourself in **Sulekhanee Settings**, Edit layout.
-- Switch with <kbd>Alt+Shift</kbd> or <kbd>Win+Space</kbd>; **Sulekhanee Settings** also sets
-  the switching keys, the keyboards in the list, per-app keyboards and more.
-- Screen readers such as NVDA announce the typed letters too.
+### macOS
 
-## Install (Windows)
-Download `SulekhaneeNativeKeyboard-Setup-<version>.exe` from the
-[releases](../../releases), run it, tick your languages. See the
-[user manual](docs/USER_MANUAL.html).
-
-## Install (macOS)
-1. **Single-click installer:** Download `Sulekhanee-<version>-macOS.pkg` (or `.dmg`) from the
-   [releases](../../releases) and double-click it to install.
-   *(If macOS Gatekeeper blocks an unsigned package, Control-click → **Open** → **Open**.)*
-2. **Or one-line Terminal install:**
+1. **Single-click installer:** download `Sulekhanee-<version>-macOS.pkg` (or `.dmg`) from the
+   [releases](../../releases) and double-click it to install. If macOS Gatekeeper blocks an
+   unsigned package, Control-click it, then **Open** and **Open** again.
+2. **Or install from the Terminal** with one line:
    ```bash
    curl -fsSL https://raw.githubusercontent.com/hangaritech/Sulekhanee/main/mac/quick_install.sh | bash
    ```
 3. Open **System Settings → Keyboard → Input Sources → Edit… → `+`**, search **Sulekhanee**,
-   and add your languages. Switch keyboards via the menu bar Input menu (or <kbd>Ctrl+Space</kbd> / <kbd>Globe</kbd>).
-4. See [mac/README.md](mac/README.md) and the [macOS keyboard layout images](mac/docs/layouts/).
+   and add your languages. Switch keyboards from the Input menu in the menu bar, or with
+   `Control+Space` or the `Globe` key.
 
-## Build
-- **Windows:** See [docs/BUILD.md](docs/BUILD.md). In short: MSYS2 with 64- and 32-bit MinGW GCC,
-  Python 3 and NSIS 3, then `build_all.cmd`.
-- **macOS:** Requires Xcode Command Line Tools (`xcode-select --install`) and Python 3, then
-  `./mac/build.sh` and `./mac/package.sh` (universal `arm64` + `x86_64` `.app`, `.pkg`, and `.dmg`).
+The installer also puts **Sulekhanee Editor** in Applications.
 
-## Credits
-- **Developer (Windows, main author):** Dr. Narayan Raikar
-- **Converted to macOS by:** Dr. Gopalakrishna Hangari
+The [macOS guide](mac/README.md) has more, and there are
+[pictures of the keyboard of every language](mac/docs/layouts/).
 
-## Documents
-- [macOS installation & guide](mac/README.md) and [macOS keyboard layout images](mac/docs/layouts/)
-- [User manual](docs/USER_MANUAL.html)
-- [Keys of every keyboard](docs/KEYBOARDS.html)
-- [Build instructions](docs/BUILD.md)
-- [Layout decisions](docs/DECISIONS.md) and [chart review](docs/CHART_REVIEW.md)
-- [Code signing](docs/SIGNING.md)
-- [Changelog](CHANGELOG.md)
+### Windows
+
+1. Download `SulekhaneeNativeKeyboard-Setup-<version>.exe` from the
+   [latest release](../../releases/latest) and run it.
+2. Tick the languages you want, then the keyboards that Alt+Shift should switch to.
+3. In any program, press Alt+Shift or Win+Space to choose a Sulekhanee keyboard, and type.
+   If the keyboard does not appear, sign out of Windows and sign in again.
+
+### Typing
+
+Most consonants are on the English letter that sounds like them, and Shift usually gives the
+aspirated letter: in Kannada, `k` is ಕ and `Shift+K` is ಖ. The `f` key joins consonants, so
+`k n f n w` types ಕನ್ನಡ. A vowel key writes the vowel sign (matra) after a consonant and the
+standalone vowel anywhere else: `k e` types ಕೆ, and `e` alone types ಎ.
+
+The [user manual](docs/USER_MANUAL.html) explains everything step by step, with a short
+section in Kannada, and [the key list](docs/KEYBOARDS.html) shows every key of every keyboard.
+To remove Sulekhanee, uninstall it in Windows Settings, under Installed apps.
+
+## What it can do
+
+The typing rule, the keys and the editor are the same on macOS and Windows. Where this list
+speaks of Sulekhanee Settings, which is a Windows program, use **My Keys** in the Input menu on
+macOS; the languages and the switching shortcut are set in macOS' own System Settings.
+
+- **Works where you work.** You can type in Word, Chrome, Edge, Notepad and other programs,
+  with no pop-up word lists. A few old programs do not support the vowel rule fully; the
+  manual says what to do there.
+- **Made for Sanskrit.** The avagraha comes by itself: press `a` after ए or ओ, and `s o a`
+  types सोऽ, as in सोऽहम्. The Kannada keyboard does the same, so Sanskrit can also be typed
+  in Kannada script.
+- **Speaks what you type.** Screen readers announce the letters as you type them, and the
+  installer and settings can be used entirely from the keyboard.
+- **Yours to change.** In Sulekhanee Settings you can change any key, the switching shortcut,
+  and the keyboards in your Alt+Shift list.
+- **Has its own editor.** Sulekhanee Editor is a simple text editor, in Applications on macOS and in
+  the Start menu on Windows. `Option+1` to `Option+0` (Windows: `Alt+1` to `Alt+0`) choose a
+  language, and `Command+Shift+Space` (Windows: `F12`) switches between English and your
+  language. It converts text typed in old fonts to Unicode with `Command+Shift+U` (Nudi, Baraha,
+  Kruti Dev, Bamini and Bijoy) and exports to Word with `Command+Shift+E`; on Windows use `Ctrl`
+  instead of `Command`.
+
+If something does not work as you expect, or you have an idea, please
+[tell us on the issues page](../../issues).
+
+## Why Sulekhanee was made
+
+The computer keyboard was designed for the English alphabet. It does not have enough keys for
+both the vowel signs that join a consonant and the vowels that stand alone, which made typing
+Kannada, Hindi, Sanskrit and other Indian languages very hard. The InScript layout was
+available, but people who had learned to type in English found it difficult to learn, and only
+a few typists learned it, because they had to.
+
+We therefore made a new layout named Sulekhanee with Microsoft Keyboard Layout Creator
+(MSKLC), Microsoft's own program for making keyboards. That
+[earlier project](https://github.com/Computer-access/SulekhaneeNativeKeyboareLayout) is still
+on GitHub. It worked smoothly in every program, but it needed separate keys for the vowel
+signs and the standalone vowels, so it still took effort to learn.
+
+Typing programs such as Baraha, BhashaIME, Nudi and Keyman were also available. In my
+experience, word processors such as Microsoft Office sometimes stopped responding while they
+were running. They also got in the way of screen reader users, who depend on keyboard
+shortcuts to open, close and move between programs.
+
+We needed a keyboard that works everywhere as smoothly as an MSKLC layout and types both forms
+of a vowel with one key. Sulekhanee Native Keyboard was written in C++ to do that.
+
+Its design brings together ideas from several sources. The way of typing follows the method of
+[K. P. Rao](https://en.wikipedia.org/wiki/K._P._Rao), who adapted the English keyboard to
+Kannada. Other ideas came from Baraha and similar programs; the editor, for example, was
+planned with the features of Notepad and Baraha Pad in mind. In Kannada, a few keys, such as
+`Shift+X` for the nukta, follow the KaGaPa Nudi layout. The Kannada and Sanskrit layouts are
+our own, and the other eleven languages follow reference keyboard charts.
+
+Dr. Narayan Raikar
+
+## For developers
+
+Each language has two parts: a Windows keyboard layout, which types the ordinary keys, and a
+C++ text service (TSF), which applies the vowel rule. Both are generated from one plain text
+file per language, so a layout can be changed without touching the code.
+
+- `input/layouts/` holds the keys of each keyboard, one file per language.
+- `tools/` holds the language list and version (`languages.py`) and the Python scripts that
+  check the layouts and generate the tables.
+- `src/engine/` is the typing rule, in plain C++17 without Windows code.
+- `src/tsf/` is the text service, and `src/kbd/` the keyboard layout DLLs.
+- `src/settings/` is Sulekhanee Settings, and `src/editor/` is Sulekhanee Editor.
+- `mac/` is the macOS version: the input method (InputMethodKit) and Sulekhanee Editor. Both use
+  the same layouts, `src/engine/` and the converters of `src/editor/`.
+- `installer/` is the NSIS installer, `tests/` the tests, and `docs/` the documents.
+
+To build everything you need MSYS2 with 64-bit and 32-bit MinGW GCC, Python 3 and NSIS 3; then
+run `build_all.cmd`. To build and start only the editor, run `run_from_source.cmd`. The
+[build instructions](docs/BUILD.md) give the details, including how to change a layout or add
+a language. The reasons behind the layouts are in the
+[layout decisions](docs/DECISIONS.md), the keys that need a native reader's check are in the
+[chart review](docs/CHART_REVIEW.md), and the history of versions is in the
+[changelog](CHANGELOG.md).
+
+On macOS you need the Xcode Command Line Tools (`xcode-select --install`) and Python 3; then
+run `./mac/build.sh` and `./mac/package.sh`. They build a universal (`arm64` and `x86_64`)
+`.app` for the keyboards and one for the editor, a `.pkg` and a `.dmg`.
+
+Credits: the macOS version was made by Dr. Gopalakrishna Hangari, with the Windows version as
+the reference. Sulekhanee itself and its Windows version are by Dr. Narayan Raikar.
+
+Sulekhanee is free software under the [GNU General Public License v3.0 or later](LICENSE).
+Copyright © Computer Access group. The Nudi and Baraha conversion is based on
+[ASCII2Unicode](https://github.com/aravindavk/ascii2unicode) by Aravinda VK
+(GPL-3.0-or-later). The Kruti Dev, Bamini and Bijoy conversion is ported from
+legacy-fonts-to-unicode, which builds on BharatType, aril and bijoy2unicode; their licence
+notices are in `src/editor/legacy_more.cpp`. The reference charts themselves are not part of
+this project.
 
 ## Code signing policy
+
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
 [SignPath Foundation](https://signpath.org).
 
@@ -76,14 +159,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 Only files built by GitHub Actions from the source code in this repository are signed.
 Every signing request is approved by hand by an approver. Details: [docs/SIGNING.md](docs/SIGNING.md).
 
-## Privacy policy
-This program will not transfer any information to other networked systems unless
-specifically requested by the user or the person installing or operating it.
-The keyboards work entirely on your computer; nothing you type is stored or sent.
-See [PRIVACY.md](PRIVACY.md).
-
-## Licence
-Copyright © Computer Access group. Free software under the
-[GNU General Public License v3.0 or later](LICENSE).
-The key positions of the eleven chart keyboards were taken from keyboard charts the
-developer gave as a reference; the reference material is not part of this project.
+Privacy: this program will not transfer any information to other networked systems unless
+specifically requested by the user or the person installing or operating it. The keyboards
+work entirely on your computer; nothing you type is stored or sent. See
+[PRIVACY.md](PRIVACY.md).

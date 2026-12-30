@@ -116,7 +116,9 @@ def parse_table(lang_id: str):
 
     vowels = {}
     vowel_re = re.compile(r'\{0x([0-9A-Fa-f]+),\s*(\d+),\s*(u"[^"]*"),\s*(u"[^"]*")\}')
-    for m in vowel_re.finditer(text):
+    # Only the kVowels table: key combinations (kCombos, D32) and extensions look the same.
+    table = re.search(r'kVowels\[\] = \{(.*?)\n\};', text, re.S)
+    for m in vowel_re.finditer(table.group(1) if table else ""):
         sc = int(m.group(1), 16)
         sh = int(m.group(2))
         standalone = decode_u16_literal(m.group(3))

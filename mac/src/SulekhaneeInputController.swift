@@ -6,7 +6,19 @@ import Carbon
 final class SulekhaneeInputController: IMKInputController {
     private var currentLangId: String = "KN"
     private var engines: [String: SulekhaneeEngineRef] = [:]
-    private var recentUtf16: [UInt16] = []
+    // What was typed just before the caret, for apps that show it late or not at all (D37).
+    // One for all controllers: a spreadsheet cell opens a new text box, and so a new
+    // controller, for the first letter typed on it.
+    private static let sharedMemory: SulekhaneeMemoryRef = SulekhaneeMemoryCreate()
+    private static var typedApp: String?   // the app and the language of the last key
+    private static var typedLang: String?
+    private var memory: SulekhaneeMemoryRef { return SulekhaneeInputController.sharedMemory }
+
+    // `client`: the text box that gets the keys now, or nil when one only ends its input.
+    private func focusChanged(to client: IMKTextInput?) {
+        let sameApp = client == nil || client?.bundleIdentifier() == SulekhaneeInputController.typedApp
+        SulekhaneeMemoryFocusChanged(memory, sameApp, ProcessInfo.processInfo.systemUptime)
+    }
 
     deinit {
         for (_, ref) in engines {
@@ -49,7 +61,10 @@ final class SulekhaneeInputController: IMKInputController {
                 let eng = activeEngine()
                 SulekhaneeEngineReset(eng)
                 reloadCustomKeys(for: currentLangId, into: eng)
-                recentUtf16.removeAll()
+                // macOS also tells a new text box the language it already has
+                if currentLangId != SulekhaneeInputController.typedLang {
+                    SulekhaneeMemoryClear(memory)
+                }
             }
         }
         super.setValue(value, forTag: tag, client: sender)
@@ -60,18 +75,18 @@ final class SulekhaneeInputController: IMKInputController {
         let eng = activeEngine()
         SulekhaneeEngineReset(eng)
         reloadCustomKeys(for: currentLangId, into: eng)
-        recentUtf16.removeAll()
+        focusChanged(to: sender as? IMKTextInput)
     }
 
     override func deactivateServer(_ sender: Any!) {
         SulekhaneeEngineReset(activeEngine())
-        recentUtf16.removeAll()
+        focusChanged(to: nil)
         super.deactivateServer(sender)
     }
 
     override func commitComposition(_ sender: Any!) {
         SulekhaneeEngineReset(activeEngine())
-        recentUtf16.removeAll()
+        focusChanged(to: nil)
         super.commitComposition(sender)
     }
 
@@ -83,7 +98,7 @@ final class SulekhaneeInputController: IMKInputController {
         client sender: Any!
     ) -> Bool {
         SulekhaneeEngineReset(activeEngine())
-        recentUtf16.removeAll()
+        SulekhaneeMemoryClear(memory)
         return super.mouseDown(
             onCharacterIndex: index,
             coordinate: point,
@@ -102,7 +117,7 @@ final class SulekhaneeInputController: IMKInputController {
         // Never intercept Command or Control shortcuts.
         if flags.contains(.command) || flags.contains(.control) {
             SulekhaneeEngineReset(activeEngine())
-            recentUtf16.removeAll()
+            SulekhaneeMemoryClear(memory)
             return false
         }
 
@@ -112,90 +127,89 @@ final class SulekhaneeInputController: IMKInputController {
         let keyCode = event.keyCode
         let engine = activeEngine()
 
+        let client = sender as? IMKTextInput
+        let now = event.timestamp
+
         if !SulekhaneeEngineWouldHandle(engine, keyCode, shift, option, capsLock) {
-            if keyCode == UInt16(kVK_Delete) {
-                if !recentUtf16.isEmpty {
-                    recentUtf16.removeLast()
-                }
-                SulekhaneeEngineReset(engine)
-            } else {
-                SulekhaneeEngineReset(engine)
-                recentUtf16.removeAll()
+            SulekhaneeEngineReset(engine)
+            let selection = client?.selectedRange() ?? NSRange(location: NSNotFound, length: 0)
+            switch Int(keyCode) {
+            case kVK_Delete where !option && (selection.location == NSNotFound || selection.length == 0):
+                SulekhaneeMemoryBackspace(memory)
+            case kVK_Space, kVK_Return, kVK_ANSI_KeypadEnter, kVK_Tab:
+                // A known word boundary: a vowel key right after it writes the standalone
+                // vowel, also in apps that still show the text from before this key (D37).
+                SulekhaneeMemoryBoundary(memory, docCaret(selection), now)
+            default:
+                SulekhaneeMemoryClear(memory)
             }
             return false
         }
 
-        let client = sender as? IMKTextInput
+        let selection = client?.selectedRange() ?? NSRange(location: NSNotFound, length: 0)
+        let context = SulekhaneeMemoryContext(memory, docCaret(selection), now)
         var beforeUtf16: [UInt16] = []
-        var selRange = NSRange(location: NSNotFound, length: 0)
-
-        if let client = client {
-            selRange = client.selectedRange()
-            if selRange.location != NSNotFound && selRange.location > 0 {
-                let start = max(0, selRange.location - 2)
-                let len = selRange.location - start
-                if let attr = client.attributedSubstring(from: NSRange(location: start, length: len)) {
-                    beforeUtf16 = Array(attr.string.utf16)
-                }
+        if context.fromMemory {
+            beforeUtf16 = Array([context.beforeUtf16.0, context.beforeUtf16.1].prefix(Int(context.beforeLen)))
+        } else if let client = client, context.caret > 0 {
+            let start = max(0, Int(context.caret) - 2)
+            let range = NSRange(location: start, length: Int(context.caret) - start)
+            if let attr = client.attributedSubstring(from: range) {
+                beforeUtf16 = Array(attr.string.utf16)
+            }
+            if beforeUtf16.isEmpty {  // a caret position without text: what we typed there
+                let typed = SulekhaneeMemoryUnreadable(memory, context.caret)
+                beforeUtf16 = Array([typed.beforeUtf16.0, typed.beforeUtf16.1].prefix(Int(typed.beforeLen)))
             }
         }
 
-        if beforeUtf16.isEmpty && !recentUtf16.isEmpty && selRange.location == NSNotFound {
-            beforeUtf16 = Array(recentUtf16.suffix(2))
-        }
-
-        let result: SulekhaneeKeyResult = beforeUtf16.withUnsafeBufferPointer { buf in
-            SulekhaneeEngineOnKey(
-                engine,
-                keyCode,
-                shift,
-                option,
-                capsLock,
-                buf.baseAddress,
-                buf.count
-            )
+        var result = SulekhaneeEngineOnKey(
+            engine, keyCode, shift, option, capsLock, beforeUtf16, beforeUtf16.count
+        )
+        if result.handled && result.deleteBefore > 0 && context.caret < Int64(result.deleteBefore) {
+            // This app does not say where the caret is, so nothing before it can be
+            // replaced (danda to double danda, D32): decide without that text.
+            beforeUtf16 = []
+            result = SulekhaneeEngineOnKey(engine, keyCode, shift, option, capsLock, nil, 0)
         }
 
         guard result.handled else {
             return false
         }
 
-        let outCount = Int(result.textLen)
-        var outArray = [UInt16]()
-        outArray.reserveCapacity(outCount)
-        withUnsafePointer(to: result.textUtf16) { tuplePtr in
-            tuplePtr.withMemoryRebound(to: UInt16.self, capacity: 32) { ptr in
-                for i in 0..<outCount {
-                    outArray.append(ptr[i])
-                }
-            }
+        let outArray: [UInt16] = withUnsafeBytes(of: result.textUtf16) { raw in
+            Array(raw.bindMemory(to: UInt16.self).prefix(Int(result.textLen)))
         }
-        let outString = String(utf16CodeUnits: outArray, count: outCount)
+        let outString = String(utf16CodeUnits: outArray, count: outArray.count)
+
+        // Remembered first: the text may open a new text box (a spreadsheet cell) at once.
+        SulekhaneeMemoryTyped(
+            memory, docCaret(selection), context.caret,
+            beforeUtf16, beforeUtf16.count,
+            result.deleteBefore,
+            outArray, outArray.count,
+            now
+        )
+        SulekhaneeInputController.typedApp = client?.bundleIdentifier()
+        SulekhaneeInputController.typedLang = currentLangId
 
         if let client = client {
             if result.deleteBefore > 0 {
-                let delCount = Int(result.deleteBefore)
-                if selRange.location != NSNotFound && selRange.location >= delCount {
-                    let replaceRange = NSRange(location: selRange.location - delCount, length: delCount)
-                    client.insertText(outString, replacementRange: replaceRange)
-                } else {
-                    client.insertText(outString, replacementRange: NSRange(location: NSNotFound, length: NSNotFound))
-                }
+                let deleted = Int(result.deleteBefore)
+                client.insertText(
+                    outString,
+                    replacementRange: NSRange(location: Int(context.caret) - deleted, length: deleted)
+                )
             } else if !outString.isEmpty {
                 client.insertText(outString, replacementRange: NSRange(location: NSNotFound, length: NSNotFound))
             }
         }
-
-        let del = min(Int(result.deleteBefore), recentUtf16.count)
-        if del > 0 {
-            recentUtf16.removeLast(del)
-        }
-        recentUtf16.append(contentsOf: outArray)
-        if recentUtf16.count > 8 {
-            recentUtf16.removeFirst(recentUtf16.count - 8)
-        }
-
         return true
+    }
+
+    // The caret position the app reports, or -1 when it reports none.
+    private func docCaret(_ selection: NSRange) -> Int64 {
+        return selection.location == NSNotFound ? -1 : Int64(selection.location)
     }
 
     override func menu() -> NSMenu! {
